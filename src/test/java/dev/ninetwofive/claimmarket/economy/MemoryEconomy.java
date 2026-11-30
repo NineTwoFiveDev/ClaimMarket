@@ -8,17 +8,17 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.jetbrains.annotations.NotNull;
 
 /** An in-memory economy for tests. Counts calls and can be told to refuse deposits. */
-final class MemoryEconomy implements EconomyGateway {
+public final class MemoryEconomy implements EconomyGateway {
 
-    final Map<UUID, BigDecimal> balances = new ConcurrentHashMap<>();
-    final AtomicInteger calls = new AtomicInteger();
-    volatile boolean refuseDeposits;
+    public final Map<UUID, BigDecimal> balances = new ConcurrentHashMap<>();
+    public final AtomicInteger calls = new AtomicInteger();
+    public volatile boolean refuseDeposits;
 
-    void set(UUID player, String amount) {
+    public void set(UUID player, String amount) {
         balances.put(player, new BigDecimal(amount));
     }
 
-    BigDecimal get(UUID player) {
+    public BigDecimal get(UUID player) {
         return balances.getOrDefault(player, BigDecimal.ZERO);
     }
 

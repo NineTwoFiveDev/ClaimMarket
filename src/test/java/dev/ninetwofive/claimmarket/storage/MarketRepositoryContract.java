@@ -316,7 +316,8 @@ abstract class MarketRepositoryContract {
         assertEquals(0, new BigDecimal("8").compareTo(first.payout().amount()));
 
         ItemSnapshot rest = new ItemSnapshot(Material.OAK_LOG, 6, "Oak Log", new byte[] {9});
-        Results.Delivery last = get(repository.deliver(order.id(), SELLER, "Seller", List.of(rest), NO_TAX, LATER))
+        Instant second = LATER.plusSeconds(1);
+        Results.Delivery last = get(repository.deliver(order.id(), SELLER, "Seller", List.of(rest), NO_TAX, second))
                 .orElseThrow();
         assertEquals(BuyOrderStatus.COMPLETED, last.order().status());
         assertEquals(0, last.order().escrow().signum());

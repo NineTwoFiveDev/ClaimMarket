@@ -13,16 +13,25 @@ import dev.ninetwofive.claimmarket.hook.claimme.ClaimHook;
 import dev.ninetwofive.claimmarket.hook.claimme.ClaimHooks;
 import dev.ninetwofive.claimmarket.hook.claimme.ClaimPerks;
 import dev.ninetwofive.claimmarket.scheduler.TaskScheduler;
+import dev.ninetwofive.claimmarket.gui.ChatPrompts;
+import dev.ninetwofive.claimmarket.gui.ClickGuard;
+import dev.ninetwofive.claimmarket.gui.ItemTransfers;
+import dev.ninetwofive.claimmarket.gui.Menu;
+import dev.ninetwofive.claimmarket.gui.MenuListener;
+import dev.ninetwofive.claimmarket.gui.MenuService;
 import dev.ninetwofive.claimmarket.service.MarketMaintenance;
 import dev.ninetwofive.claimmarket.service.PayoutProcessor;
+import dev.ninetwofive.claimmarket.service.TradeService;
 import dev.ninetwofive.claimmarket.storage.MarketRepositories;
 import dev.ninetwofive.claimmarket.storage.MarketRepository;
 import dev.ninetwofive.claimmarket.storage.StorageException;
 import java.time.Clock;
 import java.util.Objects;
 import java.util.concurrent.CompletionException;
+import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 import org.bukkit.command.PluginCommand;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -43,6 +52,8 @@ public final class ClaimMarketPlugin extends JavaPlugin {
     private @Nullable MarketRepository repository;
     private @Nullable PayoutProcessor payouts;
     private @Nullable MarketMaintenance maintenance;
+    private @Nullable TradeService trades;
+    private @Nullable MenuService menus;
 
     @Override
     public void onEnable() {
@@ -76,6 +87,17 @@ public final class ClaimMarketPlugin extends JavaPlugin {
         this.maintenance = new MarketMaintenance(repository, payouts, () -> configManager().settings(),
                 Clock.systemUTC(), getLogger());
         maintenance.start(scheduler);
+
+        Clock clock = Clock.systemUTC();
+        this.trades = new TradeService(repository, escrow, payouts, () -> configManager().settings(), clock,
+                getLogger());
+        ChatPrompts prompts = new ChatPrompts(scheduler);
+        this.menus = new MenuService(this, trades, new ItemTransfers(scheduler, repository, clock, getLogger()),
+                prompts, clock);
+        getServer().getPluginManager().registerEvents(new MenuListener(menus, new ClickGuard()), this);
+        getServer().getPluginManager().registerEvents(prompts, this);
+        MenuService activeMenus = menus;
+        scheduler.runAsyncTimer(activeMenus::pruneCooldowns, 5L, 5L, TimeUnit.MINUTES);
 
         registerCommand("claimmarketadmin", new AdminCommand(this));
 
@@ -112,11 +134,14 @@ public final class ClaimMarketPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        closeOpenMenus();
         MarketMaintenance activeMaintenance = maintenance;
         if (activeMaintenance != null) {
             activeMaintenance.stop();
         }
         maintenance = null;
+        menus = null;
+        trades = null;
         payouts = null;
         TaskScheduler active = scheduler;
         if (active != null) {
@@ -135,6 +160,24 @@ public final class ClaimMarketPlugin extends JavaPlugin {
             activeRepository.close();
         }
         repository = null;
+    }
+
+    /**
+     * Closes every ClaimMarket menu still open. Once the plugin's listeners are gone nothing would stop a
+     * player taking the display items out of a menu, so they must not stay open.
+     */
+    private void closeOpenMenus() {
+        for (Player player : getServer().getOnlinePlayers()) {
+            try {
+                if (player.getOpenInventory().getTopInventory().getHolder(false) instanceof Menu) {
+                    player.closeInventory();
+                }
+            } catch (RuntimeException e) {
+                // Folia: this player belongs to another region thread. Folia only disables plugins at
+                // shutdown, when every player is being disconnected anyway.
+                getLogger().fine("Could not close a market menu for " + player.getName() + ": " + e.getMessage());
+            }
+        }
     }
 
     /**
@@ -195,6 +238,26 @@ public final class ClaimMarketPlugin extends JavaPlugin {
      */
     public @NotNull PayoutProcessor payouts() {
         return requireEnabled(payouts, "payout processor");
+    }
+
+    /**
+     * Returns the trade service, through which every purchase, listing and buy order goes.
+     *
+     * @return the trade service
+     * @throws IllegalStateException if the plugin is not enabled
+     */
+    public @NotNull TradeService trades() {
+        return requireEnabled(trades, "trade service");
+    }
+
+    /**
+     * Returns the menu service, which opens the auction house, buy orders and collection bin.
+     *
+     * @return the menu service
+     * @throws IllegalStateException if the plugin is not enabled
+     */
+    public @NotNull MenuService menus() {
+        return requireEnabled(menus, "menus");
     }
 
     /**

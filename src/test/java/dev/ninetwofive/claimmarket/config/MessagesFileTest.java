@@ -73,13 +73,19 @@ class MessagesFileTest {
                 }
                 Matcher matcher = KEY_LITERAL.matcher(Files.readString(file));
                 while (matcher.find()) {
-                    referenced.add(matcher.group(1));
+                    // A literal ending in a dot is a prefix completed at run time, such as gui.sort.<name>.
+                    if (!matcher.group(1).endsWith(".")) {
+                        referenced.add(matcher.group(1));
+                    }
                 }
             }
         }
         for (String category : List.of("all", "blocks", "tools", "combat", "food", "potions", "enchanting",
                 "redstone", "misc")) {
             referenced.add("gui.categories." + category);
+        }
+        for (String sort : List.of("newest", "oldest", "price-low", "price-high", "ending-soon")) {
+            referenced.add("gui.sort." + sort);
         }
         List<String> missing = new ArrayList<>();
         for (String key : referenced) {

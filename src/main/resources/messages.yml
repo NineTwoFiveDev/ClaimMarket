@@ -120,6 +120,7 @@ gui:
       - "<gray>Listing fee: <gold><fee>"
       - "<gray>Sales tax: <white><tax>"
     confirm: "<green><b>Confirm listing"
+    price-prompt: "<prefix><gray>Type the price in chat (for example <white>250</white> or <white>1.5k</white>), or <white>cancel</white>."
     set-price: "<yellow>Set price"
     set-duration: "<yellow>Duration: <white><duration>"
   buy-orders:
@@ -133,6 +134,12 @@ gui:
       - "<gray>Progress: <white><filled>/<amount>"
       - ""
       - "<yellow>Click to deliver from your inventory"
+    own-order-lore:
+      - ""
+      - "<gray>Pays: <gold><unit-price></gold> <gray>each"
+      - "<gray>Progress: <white><filled>/<amount>"
+      - ""
+      - "<red>Shift-click to cancel and get the rest refunded"
   collection-bin:
     # <page> <pages>
     title: "<dark_gray>Collection Bin <gray>(<page>/<pages>)"
@@ -157,6 +164,8 @@ gui:
     my-listings: "<gold>My listings"
     my-orders: "<gold>My orders"
     collection-bin: "<gold>Collection bin"
+    auction-house: "<gold>Auction house"
+    buy-orders: "<gold>Buy orders"
   sort:
     newest: "Newest"
     oldest: "Oldest"
