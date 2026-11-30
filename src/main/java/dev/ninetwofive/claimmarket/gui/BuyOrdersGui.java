@@ -2,10 +2,12 @@ package dev.ninetwofive.claimmarket.gui;
 
 import dev.ninetwofive.claimmarket.model.BinSource;
 import dev.ninetwofive.claimmarket.model.BuyOrder;
+import dev.ninetwofive.claimmarket.model.BuyOrderStatus;
 import dev.ninetwofive.claimmarket.model.ItemSnapshot;
 import dev.ninetwofive.claimmarket.service.TradeService;
 import dev.ninetwofive.claimmarket.storage.OrderQuery;
 import dev.ninetwofive.claimmarket.storage.Page;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import net.kyori.adventure.text.Component;
@@ -13,6 +15,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
+import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
@@ -60,11 +63,19 @@ public final class BuyOrdersGui extends PagedMenu<BuyOrder> {
                 Placeholder.unparsed("filled", Integer.toString(order.delivered())),
                 Placeholder.unparsed("amount", Integer.toString(order.quantity())),
                 Placeholder.unparsed("remaining", Integer.toString(order.remaining())));
+        boolean admin = viewer.hasPermission(MenuService.ADMIN_REMOVE);
+        List<Component> lore = new ArrayList<>(menus.messages().lines(
+                own ? "gui.buy-orders.own-order-lore" : "gui.buy-orders.order-lore", tags));
+        if (admin) {
+            lore.addAll(menus.messages().lines("gui.admin-remove-lore"));
+        }
         ItemStack icon = Icons.icon(order.material(), Component.translatable(order.material().translationKey()),
-                menus.messages().lines(own ? "gui.buy-orders.own-order-lore" : "gui.buy-orders.order-lore", tags));
+                lore);
         icon.setAmount(Math.max(1, Math.min(order.remaining(), icon.getMaxStackSize())));
         return new Button(icon, click -> {
-            if (own) {
+            if (admin && (click == ClickType.DROP || click == ClickType.CONTROL_DROP)) {
+                adminRemove(order);
+            } else if (own) {
                 if (click.isShiftClick()) {
                     cancel(order);
                 }
@@ -90,9 +101,24 @@ public final class BuyOrdersGui extends PagedMenu<BuyOrder> {
                 click -> menus.openCollectionBin(viewer)));
     }
 
+    private void adminRemove(@NotNull BuyOrder order) {
+        await(menus.repository().closeOrder(order.id(), BuyOrderStatus.REMOVED, null, menus.clock().instant()),
+                closure -> {
+                    if (closure.isPresent()) {
+                        menus.traded(viewer.getUniqueId(), order.buyerId());
+                        menus.send(viewer, "admin.order-removed", Placeholder.unparsed("buyer", order.buyerName()),
+                                menus.moneyTag("total", closure.get().refund()));
+                    } else {
+                        menus.send(viewer, "orders.already-filled");
+                    }
+                    reload();
+                });
+    }
+
     private void cancel(@NotNull BuyOrder order) {
         await(menus.trades().cancelOrder(viewer.getUniqueId(), order.id()), closure -> {
             if (closure.isPresent()) {
+                menus.traded(viewer.getUniqueId(), null);
                 menus.send(viewer, "orders.cancelled", menus.moneyTag("total", closure.get().refund()));
             } else {
                 menus.send(viewer, "orders.already-filled");
@@ -124,6 +150,7 @@ public final class BuyOrdersGui extends PagedMenu<BuyOrder> {
         int units = taken.stream().mapToInt(ItemSnapshot::amount).sum();
         await(menus.trades().deliver(viewer.getUniqueId(), viewer.getName(), order, taken), outcome -> {
             if (outcome.status() == TradeService.Status.OK && outcome.earnings() != null) {
+                menus.traded(viewer.getUniqueId(), order.buyerId());
                 menus.send(viewer, "orders.filled-by-you", Placeholder.unparsed("amount", Integer.toString(units)),
                         Placeholder.component("item", itemName), Placeholder.unparsed("buyer", order.buyerName()),
                         menus.moneyTag("total", outcome.earnings().net()),

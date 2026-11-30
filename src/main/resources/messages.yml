@@ -19,6 +19,8 @@ general:
   usage: "<prefix><gray>Usage: <white><usage>"
   invalid-number: "<prefix><red>'<input>' is not a valid number."
   invalid-duration: "<prefix><red>'<input>' is not a duration. Use 12h, 1d, 7d and so on."
+  # <durations>
+  duration-not-allowed: "<prefix><red>Pick one of these durations: <white><durations>"
   economy-missing: "<prefix><red>The market is unavailable: no economy plugin is installed."
   storage-error: "<prefix><red>Something went wrong saving that. Nothing was changed; please try again."
   feature-disabled: "<prefix><red>That part of the market is turned off on this server."
@@ -40,7 +42,8 @@ auction:
   listing-fee-paid: "<prefix><gray>You paid a listing fee of <gold><fee></gold>."
   broadcast: "<prefix><white><seller></white> <gray>listed</gray> <white><amount>x <item></white> <gray>for</gray> <gold><price></gold><gray>.</gray> <click:run_command:/ah><hover:show_text:'<gray>Open the auction house'><aqua>[View]</aqua></hover></click>"
   purchased: "<prefix><green>You bought <white><amount>x <item></white> from <white><seller></white> for <gold><price></gold>."
-  sold: "<prefix><green><white><buyer></white> bought your <white><amount>x <item></white> for <gold><price></gold> <gray>(<tax> tax)</gray>."
+  # <price> is what the seller receives, after sales tax.
+  sold: "<prefix><green><white><buyer></white> bought your <white><amount>x <item></white>. You received <gold><price></gold> <gray>(after tax)</gray>."
   own-listing: "<prefix><red>You can't buy your own listing."
   already-sold: "<prefix><red>Someone bought that just before you. You were not charged."
   cancelled: "<prefix><yellow>Listing cancelled. <white><amount>x <item></white> is waiting in your collection bin."
@@ -57,12 +60,13 @@ orders:
   created: "<prefix><green>Buy order created for <white><amount>x <item></white> at <gold><unit-price></gold> each. <gold><total></gold> is held until it is filled."
   creation-fee-paid: "<prefix><gray>You paid an order fee of <gold><fee></gold>."
   filled-by-you: "<prefix><green>You delivered <white><amount>x <item></white> to <white><buyer></white> and earned <gold><total></gold> <gray>(<tax> tax)</gray>."
-  filled-for-you: "<prefix><green><white><seller></white> delivered <white><amount>x <item></white> for your order. <gray>(<remaining> still wanted)</gray>"
+  filled-for-you: "<prefix><green><white><seller></white> delivered <white><amount>x <item></white> for your buy order. Collect it with <white>/ah bin</white>."
   completed: "<prefix><green>Your buy order for <white><item></white> is complete! Collect the items with <white>/ah bin</white>."
   nothing-to-deliver: "<prefix><red>You don't have any matching <white><item></white> in your inventory."
   own-order: "<prefix><red>You can't fill your own buy order."
   already-filled: "<prefix><red>That order was filled just before you. Your items were not taken."
   cancelled: "<prefix><yellow>Buy order cancelled. <gold><total></gold> was refunded."
+  admin-removed: "<prefix><yellow>An admin removed your buy order for <white><item></white>. <gold><total></gold> was refunded."
   expired: "<prefix><yellow>Your buy order for <white><item></white> expired. <gold><total></gold> was refunded and <white><filled></white> delivered items are in your collection bin."
 
 # <count> <amount> <total>
@@ -91,6 +95,12 @@ admin:
   # <name>
   hooked: "<green><name>"
   not-hooked: "<red>not found"
+  # <amount> <item> <seller>
+  listing-removed: "<prefix><green>Removed <white><seller></white>'s listing of <white><amount>x <item></white>. The item went to their collection bin."
+  # <buyer> <total>
+  order-removed: "<prefix><green>Removed <white><buyer></white>'s buy order and refunded <gold><total></gold>."
+  # <count>
+  payouts: "<prefix><gray>Paying <white><count></white> pending payouts now. Failures stay queued and are logged."
 
 # Menu titles, item names and lore. Lore entries are lists, one line each.
 gui:
@@ -144,6 +154,30 @@ gui:
     # <page> <pages>
     title: "<dark_gray>Collection Bin <gray>(<page>/<pages>)"
     collect-all: "<green>Collect all"
+  # <price> <amount> <item> <unit-price> <total> <fee> <duration>
+  create-order:
+    summary-lore:
+      - ""
+      - "<gray>Wanted: <white><amount>x"
+      - "<gray>Pays: <gold><unit-price></gold> <gray>each"
+      - "<gray>Held until filled: <gold><total>"
+      - "<gray>Order fee: <gold><fee>"
+      - "<gray>Open for: <white><duration>"
+  market:
+    title: "<dark_gray>Market"
+    auction-house-lore:
+      - "<gray>Browse and buy items"
+    my-listings-lore:
+      - "<gray>See and cancel your listings"
+    buy-orders-lore:
+      - "<gray>Sell to players who want items,"
+      - "<gray>or see your own orders"
+    collection-bin-lore:
+      - "<gray>Collect bought, expired and"
+      - "<gray>delivered items"
+  # Added to listings and orders for players with claimmarket.admin.remove.
+  admin-remove-lore:
+    - "<dark_red>Press Q to remove (admin)"
   confirm:
     title: "<dark_gray>Are you sure?"
     yes: "<green><b>Confirm"

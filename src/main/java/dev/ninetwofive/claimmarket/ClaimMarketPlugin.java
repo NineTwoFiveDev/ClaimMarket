@@ -1,6 +1,9 @@
 package dev.ninetwofive.claimmarket;
 
 import dev.ninetwofive.claimmarket.command.AdminCommand;
+import dev.ninetwofive.claimmarket.command.AuctionCommand;
+import dev.ninetwofive.claimmarket.command.MarketCommand;
+import dev.ninetwofive.claimmarket.command.OrdersCommand;
 import dev.ninetwofive.claimmarket.config.ConfigException;
 import dev.ninetwofive.claimmarket.config.ConfigManager;
 import dev.ninetwofive.claimmarket.config.MarketSettings;
@@ -19,6 +22,10 @@ import dev.ninetwofive.claimmarket.gui.ItemTransfers;
 import dev.ninetwofive.claimmarket.gui.Menu;
 import dev.ninetwofive.claimmarket.gui.MenuListener;
 import dev.ninetwofive.claimmarket.gui.MenuService;
+import dev.ninetwofive.claimmarket.listener.JoinListener;
+import dev.ninetwofive.claimmarket.notification.NotificationService;
+import dev.ninetwofive.claimmarket.placeholder.PlaceholderHook;
+import dev.ninetwofive.claimmarket.placeholder.MarketStatsCache;
 import dev.ninetwofive.claimmarket.service.MarketMaintenance;
 import dev.ninetwofive.claimmarket.service.PayoutProcessor;
 import dev.ninetwofive.claimmarket.service.TradeService;
@@ -27,10 +34,12 @@ import dev.ninetwofive.claimmarket.storage.MarketRepository;
 import dev.ninetwofive.claimmarket.storage.StorageException;
 import java.time.Clock;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 import org.bukkit.command.PluginCommand;
+import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.NotNull;
@@ -44,6 +53,8 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class ClaimMarketPlugin extends JavaPlugin {
 
+    private static final long NOTICE_POLL_SECONDS = 30L;
+
     private @Nullable TaskScheduler scheduler;
     private @Nullable ConfigManager configManager;
     private @Nullable StorageSettings storageSettings;
@@ -54,6 +65,7 @@ public final class ClaimMarketPlugin extends JavaPlugin {
     private @Nullable MarketMaintenance maintenance;
     private @Nullable TradeService trades;
     private @Nullable MenuService menus;
+    private @Nullable Runnable unregisterPlaceholders;
 
     @Override
     public void onEnable() {
@@ -92,14 +104,25 @@ public final class ClaimMarketPlugin extends JavaPlugin {
         this.trades = new TradeService(repository, escrow, payouts, () -> configManager().settings(), clock,
                 getLogger());
         ChatPrompts prompts = new ChatPrompts(scheduler);
+        MarketStatsCache stats = new MarketStatsCache(repository);
+        NotificationService notifications = new NotificationService(getServer(), scheduler, repository,
+                () -> configManager().settings(), () -> configManager().messages(),
+                amount -> escrow().economy().format(amount), getLogger());
         this.menus = new MenuService(this, trades, new ItemTransfers(scheduler, repository, clock, getLogger()),
-                prompts, clock);
+                prompts, clock, notifications, stats);
         getServer().getPluginManager().registerEvents(new MenuListener(menus, new ClickGuard()), this);
         getServer().getPluginManager().registerEvents(prompts, this);
+        getServer().getPluginManager().registerEvents(new JoinListener(notifications, stats), this);
+        // Notices written by the expiry sweep or by other servers sharing the database.
+        scheduler.runAsyncTimer(notifications::pollOnline, NOTICE_POLL_SECONDS, NOTICE_POLL_SECONDS, TimeUnit.SECONDS);
+        registerPlaceholders(stats);
         MenuService activeMenus = menus;
         scheduler.runAsyncTimer(activeMenus::pruneCooldowns, 5L, 5L, TimeUnit.MINUTES);
 
         registerCommand("claimmarketadmin", new AdminCommand(this));
+        registerCommand("auctionhouse", new AuctionCommand(this));
+        registerCommand("market", new MarketCommand(this));
+        registerCommand("orders", new OrdersCommand(this));
 
         getLogger().info("Running on " + scheduler.platform().displayName()
                 + " with " + storageSettings.type().configName() + " storage, economy "
@@ -135,6 +158,11 @@ public final class ClaimMarketPlugin extends JavaPlugin {
     @Override
     public void onDisable() {
         closeOpenMenus();
+        Runnable unregister = unregisterPlaceholders;
+        if (unregister != null) {
+            unregister.run();
+            unregisterPlaceholders = null;
+        }
         MarketMaintenance activeMaintenance = maintenance;
         if (activeMaintenance != null) {
             activeMaintenance.stop();
@@ -160,6 +188,24 @@ public final class ClaimMarketPlugin extends JavaPlugin {
             activeRepository.close();
         }
         repository = null;
+    }
+
+    /**
+     * Registers the PlaceholderAPI expansion when PlaceholderAPI is installed and placeholders are on. The
+     * expansion class is only loaded in that case, so ClaimMarket runs without PlaceholderAPI.
+     */
+    private void registerPlaceholders(@NotNull MarketStatsCache stats) {
+        if (!configManager().settings().placeholderApi()
+                || !getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) {
+            return;
+        }
+        Optional<Runnable> registered = PlaceholderHook.register(this, stats, () -> configManager().settings());
+        if (registered.isPresent()) {
+            this.unregisterPlaceholders = registered.get();
+            getLogger().info("Registered PlaceholderAPI placeholders (%claimmarket_...%).");
+        } else {
+            getLogger().warning("PlaceholderAPI refused the %claimmarket_...% placeholders.");
+        }
     }
 
     /**
@@ -290,7 +336,7 @@ public final class ClaimMarketPlugin extends JavaPlugin {
         return new MarketPricing(configManager().settings());
     }
 
-    private void registerCommand(@NotNull String name, @NotNull AdminCommand handler) {
+    private void registerCommand(@NotNull String name, @NotNull TabExecutor handler) {
         PluginCommand command = Objects.requireNonNull(getCommand(name), () -> "plugin.yml is missing /" + name);
         command.setExecutor(handler);
         command.setTabCompleter(handler);

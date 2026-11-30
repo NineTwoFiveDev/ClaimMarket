@@ -16,7 +16,7 @@ softdepend:
 commands:
   auctionhouse:
     description: Opens the auction house, or lists the item in your hand.
-    usage: /<command> [sell <price> [duration]|bin|listings]
+    usage: /<command> [sell [price] [duration]|search <text>|listings|bin]
     aliases: [ah, auction]
     permission: claimmarket.use
   market:
@@ -26,12 +26,12 @@ commands:
     permission: claimmarket.use
   orders:
     description: Opens buy orders, or creates one.
-    usage: /<command> [create <item> <amount> <price-each> [duration]|mine]
+    usage: /<command> [create <item|hand> <amount> <price-each> [duration]|mine]
     aliases: [buyorders, bo]
     permission: claimmarket.orders
   claimmarketadmin:
     description: ClaimMarket administration commands.
-    usage: /<command> <reload|version>
+    usage: /<command> <reload|version|payouts>
     aliases: [cmadmin]
     permission: claimmarket.admin
 
@@ -52,7 +52,7 @@ permissions:
     description: Skips listing and order cooldowns.
     default: op
   claimmarket.bypass.fees:
-    description: Pays no listing fees, order fees or taxes.
+    description: Pays no listing or buy order creation fees. Sales tax still applies.
     default: false
   claimmarket.bypass.claim:
     description: Ignores the ClaimMe "must stand in a claim" rules.

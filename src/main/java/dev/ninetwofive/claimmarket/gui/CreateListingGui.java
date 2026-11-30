@@ -50,11 +50,12 @@ public final class CreateListingGui extends Menu {
      *
      * @param menus  the menu services
      * @param player the player
-     * @param price  a price typed with the command, or {@code null}
+     * @param price    a price typed with the command, or {@code null}
+     * @param duration a duration typed with the command, or {@code null}; must be one of the configured ones
      * @return the menu, or empty if the held item cannot be sold
      */
     static @NotNull Optional<CreateListingGui> forHeldItem(@NotNull MenuService menus, @NotNull Player player,
-                                                           @Nullable BigDecimal price) {
+                                                           @Nullable BigDecimal price, @Nullable Duration duration) {
         ItemStack held = player.getInventory().getItemInMainHand();
         if (held.isEmpty()) {
             menus.send(player, "auction.hold-item");
@@ -74,7 +75,11 @@ public final class CreateListingGui extends Menu {
         if (price != null && !checkPrice(menus, player, price)) {
             price = null;
         }
-        return Optional.of(new CreateListingGui(menus, player, snapshot, price));
+        CreateListingGui menu = new CreateListingGui(menus, player, snapshot, price);
+        if (duration != null) {
+            menu.durationIndex = Math.max(0, menus.settings().auction().durations().indexOf(duration));
+        }
+        return Optional.of(menu);
     }
 
     private static boolean checkPrice(@NotNull MenuService menus, @NotNull Player player, @NotNull BigDecimal price) {
@@ -173,6 +178,7 @@ public final class CreateListingGui extends Menu {
                 perks.taxDiscount(), chargeFee), outcome -> {
                     if (outcome.status() == TradeService.Status.OK && outcome.listing() != null) {
                         listed(outcome.listing(), outcome.fee(), duration, perks);
+                        menus.traded(viewer.getUniqueId(), null);
                         return;
                     }
                     giveBack();

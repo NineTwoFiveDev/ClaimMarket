@@ -5,6 +5,8 @@ import dev.ninetwofive.claimmarket.config.MarketSettings;
 import dev.ninetwofive.claimmarket.config.MessageService;
 import dev.ninetwofive.claimmarket.hook.claimme.ClaimPerks;
 import dev.ninetwofive.claimmarket.model.ItemSnapshot;
+import dev.ninetwofive.claimmarket.notification.NotificationService;
+import dev.ninetwofive.claimmarket.placeholder.MarketStatsCache;
 import dev.ninetwofive.claimmarket.scheduler.TaskScheduler;
 import dev.ninetwofive.claimmarket.service.Cooldowns;
 import dev.ninetwofive.claimmarket.service.TradeService;
@@ -16,12 +18,14 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.logging.Logger;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.sound.Sound;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -40,6 +44,8 @@ public final class MenuService {
     public static final String BYPASS_CLAIM = "claimmarket.bypass.claim";
     /** Lets a player list items. */
     public static final String SELL = "claimmarket.sell";
+    /** Lets an admin remove any listing or order. */
+    public static final String ADMIN_REMOVE = "claimmarket.admin.remove";
     /** Lets a player create and fill buy orders. */
     public static final String ORDERS = "claimmarket.orders";
 
@@ -50,6 +56,8 @@ public final class MenuService {
     private final Clock clock;
     private final Cooldowns listingCooldowns;
     private final Cooldowns orderCooldowns;
+    private final NotificationService notifications;
+    private final MarketStatsCache stats;
 
     /**
      * Creates the menu services.
@@ -58,10 +66,13 @@ public final class MenuService {
      * @param trades    the trade service
      * @param transfers the inventory helper
      * @param prompts   chat prompts
-     * @param clock     the clock
+     * @param clock         the clock
+     * @param notifications tells other players about trades that affect them
+     * @param stats         placeholder counts, refreshed after a player's own trades
      */
     public MenuService(@NotNull ClaimMarketPlugin plugin, @NotNull TradeService trades,
-                       @NotNull ItemTransfers transfers, @NotNull ChatPrompts prompts, @NotNull Clock clock) {
+                       @NotNull ItemTransfers transfers, @NotNull ChatPrompts prompts, @NotNull Clock clock,
+                       @NotNull NotificationService notifications, @NotNull MarketStatsCache stats) {
         this.plugin = Objects.requireNonNull(plugin, "plugin");
         this.trades = Objects.requireNonNull(trades, "trades");
         this.transfers = Objects.requireNonNull(transfers, "transfers");
@@ -69,6 +80,8 @@ public final class MenuService {
         this.clock = Objects.requireNonNull(clock, "clock");
         this.listingCooldowns = new Cooldowns(clock);
         this.orderCooldowns = new Cooldowns(clock);
+        this.notifications = Objects.requireNonNull(notifications, "notifications");
+        this.stats = Objects.requireNonNull(stats, "stats");
     }
 
     // ================================================================== entry points
@@ -79,11 +92,36 @@ public final class MenuService {
      * @param player the player
      */
     public void openAuctionHouse(@NotNull Player player) {
+        openAuctionHouse(player, null, false);
+    }
+
+    /**
+     * Opens the auction house with a search or on the player's own listings. Any thread.
+     *
+     * @param player  the player
+     * @param search  search text, or {@code null}
+     * @param mineOnly whether to show only their own listings
+     */
+    public void openAuctionHouse(@NotNull Player player, @Nullable String search, boolean mineOnly) {
         scheduler().runAtEntity(player, () -> {
             if (!settings().auction().enabled()) {
                 send(player, "general.feature-disabled");
             } else if (mayOpen(player)) {
-                new AuctionHouseGui(this, player).open();
+                AuctionHouseGui menu = new AuctionHouseGui(this, player).search(search);
+                (mineOnly ? menu.mineOnly() : menu).open();
+            }
+        }, null);
+    }
+
+    /**
+     * Opens the market hub with buttons for every part of the market. Any thread.
+     *
+     * @param player the player
+     */
+    public void openMarket(@NotNull Player player) {
+        scheduler().runAtEntity(player, () -> {
+            if (mayOpen(player)) {
+                new MarketHubGui(this, player).open();
             }
         }, null);
     }
@@ -92,9 +130,10 @@ public final class MenuService {
      * Opens the sell menu for the item in the player's main hand. Any thread.
      *
      * @param player the player
-     * @param price  a price typed with the command, or {@code null} to ask in the menu
+     * @param price    a price typed with the command, or {@code null} to ask in the menu
+     * @param duration a duration typed with the command, or {@code null} for the default
      */
-    public void openCreateListing(@NotNull Player player, @Nullable BigDecimal price) {
+    public void openCreateListing(@NotNull Player player, @Nullable BigDecimal price, @Nullable Duration duration) {
         scheduler().runAtEntity(player, () -> {
             if (!settings().auction().enabled()) {
                 send(player, "general.feature-disabled");
@@ -107,7 +146,7 @@ public final class MenuService {
             if (!maySell(player)) {
                 return;
             }
-            CreateListingGui.forHeldItem(this, player, price).ifPresent(Menu::open);
+            CreateListingGui.forHeldItem(this, player, price, duration).ifPresent(Menu::open);
         }, null);
     }
 
@@ -117,13 +156,45 @@ public final class MenuService {
      * @param player the player
      */
     public void openBuyOrders(@NotNull Player player) {
+        openBuyOrders(player, false);
+    }
+
+    /**
+     * Opens the buy orders board, optionally on the player's own orders. Any thread.
+     *
+     * @param player   the player
+     * @param mineOnly whether to show only their own orders
+     */
+    public void openBuyOrders(@NotNull Player player, boolean mineOnly) {
         scheduler().runAtEntity(player, () -> {
             if (!settings().orders().enabled()) {
                 send(player, "general.feature-disabled");
             } else if (!player.hasPermission(ORDERS)) {
                 send(player, "general.no-permission");
             } else if (mayOpen(player)) {
-                new BuyOrdersGui(this, player, false).open();
+                new BuyOrdersGui(this, player, mineOnly).open();
+            }
+        }, null);
+    }
+
+    /**
+     * Starts creating a buy order: checks it and shows a confirmation with the cost. Any thread.
+     *
+     * @param player    the buyer
+     * @param material  the item wanted
+     * @param quantity  how many
+     * @param unitPrice price per item
+     * @param duration  how long it stays open
+     */
+    public void createOrder(@NotNull Player player, @NotNull Material material, int quantity,
+                            @NotNull BigDecimal unitPrice, @NotNull Duration duration) {
+        scheduler().runAtEntity(player, () -> {
+            if (!settings().orders().enabled()) {
+                send(player, "general.feature-disabled");
+            } else if (!player.hasPermission(ORDERS)) {
+                send(player, "general.no-permission");
+            } else {
+                CreateOrderFlow.start(this, player, material, quantity, unitPrice, duration);
             }
         }, null);
     }
@@ -375,6 +446,21 @@ public final class MenuService {
     /** @return the chat prompts */
     public @NotNull ChatPrompts prompts() {
         return prompts;
+    }
+
+    /**
+     * Tells other players about a trade that affected them, and refreshes the placeholder counts of
+     * everyone involved. Any thread.
+     *
+     * @param actor    the player who acted
+     * @param affected the other player, or {@code null}
+     */
+    public void traded(@NotNull UUID actor, @Nullable UUID affected) {
+        stats.refresh(actor);
+        if (affected != null) {
+            stats.refresh(affected);
+            notifications.poke(affected);
+        }
     }
 
     /** @return the clock */

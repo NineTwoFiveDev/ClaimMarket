@@ -70,6 +70,7 @@ public final class CollectionBinGui extends PagedMenu<BinEntry> {
         await(collectFrom(entries, 0, new int[2]), totals -> {
             int collected = totals[0];
             int returned = totals[1];
+            menus.traded(viewer.getUniqueId(), null);
             if (collected == 0 && returned == 0) {
                 menus.send(viewer, "bin.empty");
             } else if (returned > 0) {

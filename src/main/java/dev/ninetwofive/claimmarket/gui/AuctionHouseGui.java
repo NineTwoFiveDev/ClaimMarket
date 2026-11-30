@@ -119,10 +119,17 @@ public final class AuctionHouseGui extends PagedMenu<Listing> {
                 menus.moneyTag("price", listing.price()),
                 Placeholder.unparsed("time-left", Durations.format(left.isNegative() ? Duration.ZERO : left)));
         boolean own = listing.sellerId().equals(viewer.getUniqueId());
-        ItemStack icon = Icons.withLore(listing.item().toItemStack(), menus.messages().lines(
+        boolean admin = viewer.hasPermission(MenuService.ADMIN_REMOVE);
+        List<Component> lore = new ArrayList<>(menus.messages().lines(
                 own ? "gui.auction-house.own-listing-lore" : "gui.auction-house.listing-lore", tags));
+        if (admin) {
+            lore.addAll(menus.messages().lines("gui.admin-remove-lore"));
+        }
+        ItemStack icon = Icons.withLore(listing.item().toItemStack(), lore);
         return new Button(icon, click -> {
-            if (own) {
+            if (admin && (click == ClickType.DROP || click == ClickType.CONTROL_DROP)) {
+                adminRemove(listing);
+            } else if (own) {
                 if (click.isShiftClick()) {
                     cancel(listing);
                 }
@@ -189,7 +196,21 @@ public final class AuctionHouseGui extends PagedMenu<Listing> {
     private void cancel(@NotNull Listing listing) {
         await(menus.trades().cancelListing(viewer.getUniqueId(), listing.id()), cancelled -> {
             if (cancelled.isPresent()) {
+                menus.traded(viewer.getUniqueId(), null);
                 menus.send(viewer, "auction.cancelled", menus.itemTags(listing.item()));
+            } else {
+                menus.send(viewer, "auction.already-sold");
+            }
+            reload();
+        });
+    }
+
+    private void adminRemove(@NotNull Listing listing) {
+        await(menus.repository().removeListing(listing.id(), menus.clock().instant()), removed -> {
+            if (removed.isPresent()) {
+                menus.traded(viewer.getUniqueId(), listing.sellerId());
+                menus.send(viewer, "admin.listing-removed", menus.itemTags(listing.item()),
+                        Placeholder.unparsed("seller", listing.sellerName()));
             } else {
                 menus.send(viewer, "auction.already-sold");
             }
@@ -217,6 +238,7 @@ public final class AuctionHouseGui extends PagedMenu<Listing> {
                 afterPurchase(reopen);
                 return;
             }
+            menus.traded(viewer.getUniqueId(), listing.sellerId());
             menus.send(viewer, "auction.purchased", menus.itemTags(listing.item()),
                     Placeholder.unparsed("seller", listing.sellerName()), menus.moneyTag("price", listing.price()));
             if (outcome.binEntry() != null) {

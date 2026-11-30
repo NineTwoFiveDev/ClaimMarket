@@ -29,7 +29,9 @@ import org.jetbrains.annotations.NotNull;
 public final class AdminCommand implements TabExecutor {
 
     private static final String PERMISSION_RELOAD = "claimmarket.admin.reload";
-    private static final List<String> SUBCOMMANDS = List.of("reload", "version");
+    private static final String PERMISSION_ADMIN = "claimmarket.admin";
+    private static final int PAYOUT_REPORT_LIMIT = 500;
+    private static final List<String> SUBCOMMANDS = List.of("reload", "version", "payouts");
 
     private final ClaimMarketPlugin plugin;
     private final AtomicBoolean reloading = new AtomicBoolean();
@@ -47,7 +49,7 @@ public final class AdminCommand implements TabExecutor {
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label,
                              @NotNull String[] args) {
         MessageService messages = plugin.configManager().messages();
-        String usage = "/" + label + " <reload|version>";
+        String usage = "/" + label + " <reload|version|payouts>";
         if (args.length != 1) {
             messages.send(sender, "general.usage", Placeholder.unparsed("usage", usage));
             return true;
@@ -55,6 +57,7 @@ public final class AdminCommand implements TabExecutor {
         switch (args[0].toLowerCase(Locale.ROOT)) {
             case "reload" -> reload(sender);
             case "version" -> version(sender);
+            case "payouts" -> payouts(sender);
             default -> messages.send(sender, "general.unknown-subcommand", Placeholder.unparsed("usage", usage));
         }
         return true;
@@ -100,6 +103,28 @@ public final class AdminCommand implements TabExecutor {
             reloading.set(false);
             throw e;
         }
+    }
+
+    /**
+     * Pays every pending payout now instead of waiting for the next sweep, after an economy outage.
+     */
+    private void payouts(@NotNull CommandSender sender) {
+        if (!sender.hasPermission(PERMISSION_ADMIN)) {
+            plugin.configManager().messages().send(sender, "general.no-permission");
+            return;
+        }
+        plugin.repository().pendingPayouts(PAYOUT_REPORT_LIMIT).whenComplete((pending, error) -> {
+            if (error != null) {
+                plugin.getLogger().log(Level.WARNING, "Could not read pending payouts", error);
+                replyOnOwnThread(sender, messages -> messages.send(sender, "general.storage-error"));
+                return;
+            }
+            plugin.payouts().drain();
+            String count = pending.size() >= PAYOUT_REPORT_LIMIT ? PAYOUT_REPORT_LIMIT + "+"
+                    : Integer.toString(pending.size());
+            replyOnOwnThread(sender, messages -> messages.send(sender, "admin.payouts",
+                    Placeholder.unparsed("count", count)));
+        });
     }
 
     private void version(@NotNull CommandSender sender) {
