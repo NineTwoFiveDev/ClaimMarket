@@ -1,0 +1,71 @@
+name: ClaimMarket
+version: '${version}'
+main: dev.ninetwofive.claimmarket.ClaimMarketPlugin
+api-version: '1.21.4'
+description: GUI auction house and escrowed buy orders, with optional ClaimMe land perks and full Folia support.
+authors: [NineTwoFiveDev]
+website: https://builtbybit.com/members/ninetwofivedev.1009292/
+# Required for Folia to load the plugin. Every task goes through dev.ninetwofive.claimmarket.scheduler.TaskScheduler.
+folia-supported: true
+load: POSTWORLD
+softdepend:
+  - NineTwoFiveBanking
+  - ClaimMe
+  - PlaceholderAPI
+
+commands:
+  auctionhouse:
+    description: Opens the auction house, or lists the item in your hand.
+    usage: /<command> [sell [price] [duration]|search <text>|listings|bin]
+    aliases: [ah, auction]
+    permission: claimmarket.use
+  market:
+    description: Opens the market menu with the auction house and buy orders.
+    usage: /<command>
+    aliases: [cmarket]
+    permission: claimmarket.use
+  orders:
+    description: Opens buy orders, or creates one.
+    usage: /<command> [create <item|hand> <amount> <price-each> [duration]|mine]
+    aliases: [buyorders, bo]
+    permission: claimmarket.orders
+  claimmarketadmin:
+    description: ClaimMarket administration commands.
+    usage: /<command> <reload|version|payouts>
+    aliases: [cmadmin]
+    permission: claimmarket.admin
+
+permissions:
+  claimmarket.use:
+    description: Allows browsing the auction house and buying listings.
+    default: true
+    children:
+      claimmarket.sell: true
+      claimmarket.orders: true
+  claimmarket.sell:
+    description: Allows listing items on the auction house.
+    default: true
+  claimmarket.orders:
+    description: Allows creating and filling buy orders.
+    default: true
+  claimmarket.bypass.cooldown:
+    description: Skips listing and order cooldowns.
+    default: op
+  claimmarket.bypass.fees:
+    description: Pays no listing or buy order creation fees. Sales tax still applies.
+    default: false
+  claimmarket.bypass.claim:
+    description: Ignores the ClaimMe "must stand in a claim" rules.
+    default: op
+  claimmarket.admin:
+    description: Grants access to /claimmarketadmin.
+    default: op
+    children:
+      claimmarket.admin.reload: true
+      claimmarket.admin.remove: true
+  claimmarket.admin.reload:
+    description: Allows reloading config.yml and messages.yml.
+    default: op
+  claimmarket.admin.remove:
+    description: Allows removing any player's listing or buy order.
+    default: op

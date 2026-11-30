@@ -1,0 +1,242 @@
+# ---------------------------------------------------------------------------------------------------------
+#  ClaimMarket configuration
+#
+#  Auction house and buy orders for Paper, Purpur and Folia, with optional ClaimMe perks.
+#  Reload with /claimmarketadmin reload. Storage settings need a full restart.
+#
+#  Durations are written as a number and a unit: 30s, 15m, 12h, 2d or 1w, and can be combined (1d12h).
+#  Money values are in the NineTwoFiveBanking currency.
+# ---------------------------------------------------------------------------------------------------------
+
+# Do not change. ClaimMarket uses this to add new options to this file on update, keeping your values.
+config-version: 1
+
+# Language tag used to format numbers and money, for example en-US or de-DE.
+locale: en-US
+
+# ---------------------------------------------------------------------------------------------------------
+#  Storage (restart required)
+# ---------------------------------------------------------------------------------------------------------
+storage:
+  # sqlite (default, no setup), mysql or mariadb.
+  type: sqlite
+  # Prefix for every ClaimMarket table, so several servers or plugins can share one database.
+  table-prefix: "claimmarket_"
+  sqlite:
+    # File inside plugins/ClaimMarket/.
+    file: market.db
+  mysql:
+    host: localhost
+    port: 3306
+    database: claimmarket
+    username: root
+    password: ""
+    # Extra JDBC connection properties.
+    properties:
+      useSSL: "false"
+      characterEncoding: utf8
+  pool:
+    # Connections kept open to MySQL/MariaDB. SQLite always uses a single connection.
+    maximum-pool-size: 8
+    minimum-idle: 2
+    # How long to wait for a free connection before a database task fails.
+    connection-timeout: 10s
+    # Connections are recycled after this long. Keep it below your database server's wait_timeout.
+    max-lifetime: 30m
+
+# ---------------------------------------------------------------------------------------------------------
+#  Economy
+# ---------------------------------------------------------------------------------------------------------
+economy:
+  # Decimal places prices are rounded to. 2 suits most economy plugins; 0 for whole coins only.
+  decimal-places: 2
+
+# ---------------------------------------------------------------------------------------------------------
+#  Auction house (/ah)
+# ---------------------------------------------------------------------------------------------------------
+auction-house:
+  enabled: true
+  # Lowest and highest price a single listing can have.
+  min-price: 1
+  max-price: 1000000000
+  # Durations players can choose when listing an item. The first one is the default.
+  durations: [12h, 1d, 2d, 3d, 7d]
+  # Listings a player may have at once. Give more with the permission claimmarket.listings.<number>,
+  # for example claimmarket.listings.25. The highest number a player has wins.
+  max-listings: 10
+  # Fee paid when listing, not refunded if the item does not sell.
+  listing-fee:
+    # Percent of the listing price (0-100).
+    percent: 0
+    # Flat amount added to the percentage.
+    flat: 0
+  # Percent of the sale price taken from the seller when an item sells (0-100). Each listing keeps the
+  # rate it was listed with, so changing this only affects new listings.
+  sales-tax-percent: 5
+  # Seconds a player must wait between creating listings. 0 to turn off.
+  listing-cooldown: 3s
+  # Ask for confirmation before buying listings at or above this price. 0 to always confirm.
+  confirm-purchase-above: 0
+  # Announce new listings in chat.
+  broadcast-new-listings: false
+  # Items that can never be listed.
+  blacklist:
+    materials:
+      - BEDROCK
+      - BARRIER
+      - COMMAND_BLOCK
+      - CHAIN_COMMAND_BLOCK
+      - REPEATING_COMMAND_BLOCK
+      - COMMAND_BLOCK_MINECART
+      - STRUCTURE_BLOCK
+      - STRUCTURE_VOID
+      - JIGSAW
+      - DEBUG_STICK
+      - LIGHT
+      - SPAWNER
+      - TRIAL_SPAWNER
+      - KNOWLEDGE_BOOK
+    # Items whose display name contains any of these words (case-insensitive) are refused.
+    name-contains: []
+    # Refuse items with any damage on them.
+    damaged-items: false
+  # Category tabs in the auction house. Items go in the first category that matches. An item matches when
+  # its material is listed, or its material name contains one of the "contains" words.
+  # "all" is always shown first and needs no rules.
+  categories:
+    blocks:
+      icon: GRASS_BLOCK
+      block-items: true
+    tools:
+      icon: DIAMOND_PICKAXE
+      contains: [_PICKAXE, _AXE, _SHOVEL, _HOE, SHEARS, FISHING_ROD, FLINT_AND_STEEL, BRUSH]
+    combat:
+      icon: NETHERITE_SWORD
+      contains: [_SWORD, _HELMET, _CHESTPLATE, _LEGGINGS, _BOOTS, BOW, CROSSBOW, TRIDENT, SHIELD, MACE, ARROW]
+    food:
+      icon: GOLDEN_CARROT
+      edible: true
+    potions:
+      icon: POTION
+      materials: [POTION, SPLASH_POTION, LINGERING_POTION, TIPPED_ARROW, EXPERIENCE_BOTTLE]
+    enchanting:
+      icon: ENCHANTED_BOOK
+      materials: [ENCHANTED_BOOK, BOOK, LAPIS_LAZULI, ENCHANTING_TABLE]
+    redstone:
+      icon: REDSTONE
+      contains: [REDSTONE, PISTON, OBSERVER, HOPPER, DROPPER, DISPENSER, COMPARATOR, REPEATER, LEVER, DAYLIGHT]
+    misc:
+      icon: CHEST
+      everything-else: true
+
+# ---------------------------------------------------------------------------------------------------------
+#  Buy orders (/orders)
+# ---------------------------------------------------------------------------------------------------------
+buy-orders:
+  enabled: true
+  # Lowest and highest price per single item.
+  min-unit-price: 0.01
+  max-unit-price: 1000000
+  # Most items one order can ask for (64 stacks of 64 = 4096).
+  max-quantity: 4096
+  # Durations players can choose. The first one is the default.
+  durations: [1d, 3d, 7d, 14d]
+  # Orders a player may have at once. Give more with claimmarket.orders.<number>.
+  max-orders: 5
+  # Fee paid when creating an order, as a percent of its total value (0-100). Not refunded.
+  creation-fee-percent: 0
+  # Percent of each payout taken from the player who fills the order (0-100).
+  fulfillment-tax-percent: 2
+  # Seconds a player must wait between creating orders. 0 to turn off.
+  order-cooldown: 3s
+  # When true, orders only match plain items (no custom name, lore or enchantments), so a renamed or
+  # enchanted item can never be used to fill an order for the plain one.
+  plain-items-only: true
+  # Materials that cannot be ordered.
+  blacklist:
+    - BEDROCK
+    - BARRIER
+    - COMMAND_BLOCK
+    - STRUCTURE_BLOCK
+    - JIGSAW
+    - DEBUG_STICK
+    - LIGHT
+    - SPAWNER
+    - TRIAL_SPAWNER
+    - KNOWLEDGE_BOOK
+
+# ---------------------------------------------------------------------------------------------------------
+#  Collection bin (/ah bin): sold earnings, expired listings and items delivered by buy orders
+# ---------------------------------------------------------------------------------------------------------
+collection-bin:
+  # Items left uncollected for this long are deleted. 0 keeps them forever.
+  retention: 30d
+  # Most items a player can hold in the bin before new listings are refused until they collect.
+  max-items: 270
+
+# ---------------------------------------------------------------------------------------------------------
+#  ClaimMe integration. Used only when ClaimMe is installed; ignored otherwise.
+# ---------------------------------------------------------------------------------------------------------
+claimme:
+  enabled: true
+  # Only let players open the market while standing in a claim they own or are trusted in.
+  require-claim-to-open: false
+  # Only let players create listings or orders while standing in their own claim.
+  require-claim-to-sell: false
+  # Land perks are worked out when a player lists an item, from the total chunks they own in all their
+  # claims. (ClaimMe versions before API 2 can only count claims near where the player is standing.)
+  # The tax discount is locked into the listing, so the seller always gets what the menu showed them.
+  #
+  # Sales tax discount in percentage points (5 means a 5% tax becomes 0%). The highest tier the player
+  # reaches wins.
+  tax-discounts:
+    enabled: false
+    # Claimed chunks owned -> discount in percentage points.
+    tiers:
+      1: 1
+      16: 2
+      64: 3
+  # Extra listing slots, by claimed chunks owned.
+  bonus-listings:
+    enabled: false
+    tiers:
+      16: 2
+      64: 5
+
+# ---------------------------------------------------------------------------------------------------------
+#  Notifications
+# ---------------------------------------------------------------------------------------------------------
+notifications:
+  # How long after joining to tell a player about sales, expired listings and filled orders.
+  join-delay: 3s
+  # Tell online players right away when their item sells or their order is filled.
+  instant: true
+  # Sounds use Minecraft sound keys. Leave empty for none.
+  sounds:
+    sale: entity.experience_orb.pickup
+    order-filled: entity.player.levelup
+    error: block.note_block.bass
+
+# ---------------------------------------------------------------------------------------------------------
+#  Menus
+# ---------------------------------------------------------------------------------------------------------
+gui:
+  # Rows in the auction house and buy order menus (3-6). The bottom row holds the controls.
+  rows: 6
+  # Item used to fill empty control slots.
+  filler: GRAY_STAINED_GLASS_PANE
+  # Ticks a player must wait between clicks in ClaimMarket menus, to stop double purchases from
+  # fast clicking or macros.
+  click-cooldown-ticks: 4
+  sounds:
+    click: ui.button.click
+    page: item.book.page_turn
+
+# ---------------------------------------------------------------------------------------------------------
+#  PlaceholderAPI. Used only when PlaceholderAPI is installed.
+# ---------------------------------------------------------------------------------------------------------
+placeholderapi:
+  enabled: true
+
+# Log every purchase, sale and order fill to the console as well as the database.
+log-transactions: false
