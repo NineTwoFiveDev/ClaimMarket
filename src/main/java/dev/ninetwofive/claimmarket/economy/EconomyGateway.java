@@ -5,8 +5,8 @@ import java.util.UUID;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * The server's economy, seen by ClaimMarket. Wraps Vault so the rest of the plugin never touches Vault
- * classes (which are missing when Vault is not installed) and so tests can use an in-memory economy.
+ * The server's economy, seen by ClaimMarket. Wraps NineTwoFiveBanking so the rest of the plugin never touches
+ * its classes (which are missing when it is not installed) and so tests can use an in-memory economy.
  *
  * <p>Calls block and may do I/O inside the economy plugin. ClaimMarket only calls a gateway from the
  * {@link EscrowService} thread, one call at a time, so implementations do not need to be thread-safe

@@ -31,19 +31,25 @@ java {
  */
 val claimMeApi: SourceSet = sourceSets.create("claimmeApi")
 
+/**
+ * NineTwoFiveBanking's public API, copied from NineTwoFiveBanking 1.0.0 into src/bankingApi, the same way as
+ * ClaimMe's. The installed NineTwoFiveBanking jar provides the classes at runtime; never shaded.
+ */
+val bankingApi: SourceSet = sourceSets.create("bankingApi")
+
 dependencies {
     // Provided by the server at runtime (Paper, Purpur or Folia). Includes Adventure and MiniMessage.
     compileOnly("io.papermc.paper:paper-api:$minecraftVersion-R0.1-SNAPSHOT")
     compileOnly("org.jetbrains:annotations:26.0.2")
 
     // Soft dependencies, present only if the server owner installs them.
-    compileOnly("com.github.MilkBowl:VaultAPI:1.7.1") {
-        exclude(group = "org.bukkit", module = "bukkit")
-    }
     compileOnly("me.clip:placeholderapi:2.11.6")
     compileOnly(claimMeApi.output)
     "claimmeApiCompileOnly"("io.papermc.paper:paper-api:$minecraftVersion-R0.1-SNAPSHOT")
     "claimmeApiCompileOnly"("org.jetbrains:annotations:26.0.2")
+    compileOnly(bankingApi.output)
+    "bankingApiCompileOnly"("io.papermc.paper:paper-api:$minecraftVersion-R0.1-SNAPSHOT")
+    "bankingApiCompileOnly"("org.jetbrains:annotations:26.0.2")
 
     // Shaded and relocated into the plugin JAR.
     implementation("dev.dejvokep:boosted-yaml:1.3.7")
@@ -55,9 +61,7 @@ dependencies {
 
     testImplementation("io.papermc.paper:paper-api:$minecraftVersion-R0.1-SNAPSHOT")
     testImplementation(claimMeApi.output)
-    testImplementation("com.github.MilkBowl:VaultAPI:1.7.1") {
-        exclude(group = "org.bukkit", module = "bukkit")
-    }
+    testImplementation(bankingApi.output)
     testImplementation(platform("org.junit:junit-bom:5.13.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")

@@ -18,8 +18,7 @@ import org.jetbrains.annotations.NotNull;
  * refunding buyers.
  *
  * <p>All calls run on one dedicated thread, in the order they were made. That keeps them off region
- * threads (economy plugins may do database I/O), makes Vault's check-then-withdraw atomic as far as
- * ClaimMarket is concerned, and means a refund queued before shutdown is still paid: {@link #close()}
+ * threads, keeps take/refund ordering simple to reason about, and means a refund queued before shutdown is still paid: {@link #close()}
  * waits for queued work to finish.</p>
  *
  * <p>Methods return futures and are safe to call from any thread. Zero amounts complete immediately
