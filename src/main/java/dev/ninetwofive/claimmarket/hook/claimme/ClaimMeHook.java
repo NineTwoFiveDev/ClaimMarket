@@ -18,6 +18,9 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class ClaimMeHook implements ClaimHook {
 
+    /** First ClaimMe API version with {@link ClaimMeApi#ownedChunkCount(UUID)}. */
+    static final int OWNER_LOOKUP_API = 2;
+
     private final Supplier<@Nullable ClaimMeApi> api;
 
     /** Creates a hook that looks the API up through Bukkit's services manager. */
@@ -64,13 +67,17 @@ public final class ClaimMeHook implements ClaimHook {
     }
 
     @Override
-    public int ownedChunksNear(@NotNull UUID playerId, @NotNull UUID worldId, int chunkX, int chunkZ) {
+    public int ownedChunks(@NotNull UUID playerId, @NotNull UUID worldId, int chunkX, int chunkZ) {
         Objects.requireNonNull(playerId, "playerId");
         Objects.requireNonNull(worldId, "worldId");
         ClaimMeApi current = api.get();
         if (current == null) {
             return 0;
         }
+        if (current.apiVersion() >= OWNER_LOOKUP_API) {
+            return current.ownedChunkCount(playerId);
+        }
+        // ClaimMe before API 2 has no owner lookup: count the player's claims around them instead.
         long total = 0;
         for (ClaimInfo claim : current.claimsNear(worldId, chunkX, chunkZ, current.maxQueryRadius())) {
             if (claim.ownerId().equals(playerId) && !claim.isAdminClaim()) {

@@ -53,12 +53,27 @@ class ClaimPerksTest {
 
     private static final class FakeApi implements ClaimMeApi {
         final List<FakeClaim> claims;
+        final int version;
 
-        FakeApi(List<FakeClaim> claims) {
+        FakeApi(List<FakeClaim> claims, int version) {
             this.claims = claims;
+            this.version = version;
         }
 
-        @Override public int apiVersion() { return 1; }
+        @Override public int apiVersion() { return version; }
+
+        @Override
+        public @NotNull Set<ClaimInfo> claimsOwnedBy(@NotNull UUID ownerId) {
+            if (version < 2) {
+                throw new AbstractMethodError("not in API 1");
+            }
+            return Set.copyOf(claims.stream().filter(c -> c.ownerId().equals(ownerId)).toList());
+        }
+
+        @Override
+        public int ownedChunkCount(@NotNull UUID ownerId) {
+            return claimsOwnedBy(ownerId).stream().mapToInt(ClaimInfo::chunkCount).sum();
+        }
         @Override public int maxQueryRadius() { return 8; }
         @Override public long dataVersion() { return 1; }
 
@@ -92,11 +107,14 @@ class ClaimPerksTest {
         }
     }
 
-    private static final FakeApi API = new FakeApi(List.of(
+    private static final List<FakeClaim> CLAIMS = List.of(
             new FakeClaim(UUID.randomUUID(), OWNER, 0, 0, 4, Set.of(FRIEND), false),     // 16 chunks at 0..3
             new FakeClaim(UUID.randomUUID(), OWNER, 5, 0, 1, Set.of(), false),           // 1 chunk nearby
             new FakeClaim(UUID.randomUUID(), OWNER, 1000, 1000, 10, Set.of(), false),    // far away
-            new FakeClaim(UUID.randomUUID(), OWNER, -3, -3, 2, Set.of(), true)));        // admin claim
+            new FakeClaim(UUID.randomUUID(), OWNER, -3, -3, 2, Set.of(), true));         // admin claim
+
+    private static final FakeApi API = new FakeApi(CLAIMS, 2);
+    private static final FakeApi OLD_API = new FakeApi(CLAIMS, 1);
 
     private static ClaimMeSettings settings(String yaml) throws Exception {
         return SettingsFixtures.parse(yaml).claimMe();
@@ -106,7 +124,7 @@ class ClaimPerksTest {
     void standingReflectsOwnershipAndTrust() {
         ClaimMeHook hook = new ClaimMeHook(() -> API);
         assertTrue(hook.isAvailable());
-        assertEquals("ClaimMe (API 1)", hook.describe());
+        assertEquals("ClaimMe (API 2)", hook.describe());
         assertEquals(ClaimStanding.OWNER, hook.standing(OWNER, WORLD, 1, 1));
         assertEquals(ClaimStanding.TRUSTED, hook.standing(FRIEND, WORLD, 1, 1));
         assertEquals(ClaimStanding.OUTSIDER, hook.standing(STRANGER, WORLD, 1, 1));
@@ -114,10 +132,17 @@ class ClaimPerksTest {
     }
 
     @Test
-    void ownedChunksCountsOnlyNearbyPlayerClaims() {
+    void ownedChunksCountsEveryClaimWithApi2() {
         ClaimMeHook hook = new ClaimMeHook(() -> API);
-        assertEquals(17, hook.ownedChunksNear(OWNER, WORLD, 1, 1), "16 + 1, not the far or admin claims");
-        assertEquals(0, hook.ownedChunksNear(FRIEND, WORLD, 1, 1));
+        assertEquals(16 + 1 + 100 + 4, hook.ownedChunks(OWNER, WORLD, 1, 1));
+        assertEquals(0, hook.ownedChunks(FRIEND, WORLD, 1, 1));
+    }
+
+    @Test
+    void olderClaimMeFallsBackToNearbyClaims() {
+        ClaimMeHook hook = new ClaimMeHook(() -> OLD_API);
+        assertEquals(17, hook.ownedChunks(OWNER, WORLD, 1, 1), "16 + 1, not the far or admin claims");
+        assertEquals(0, hook.ownedChunks(FRIEND, WORLD, 1, 1));
     }
 
     @Test
@@ -127,7 +152,7 @@ class ClaimPerksTest {
         api.set(null);
         assertFalse(hook.isAvailable());
         assertEquals(ClaimStanding.UNCLAIMED, hook.standing(OWNER, WORLD, 1, 1));
-        assertEquals(0, hook.ownedChunksNear(OWNER, WORLD, 1, 1));
+        assertEquals(0, hook.ownedChunks(OWNER, WORLD, 1, 1));
     }
 
     @Test
@@ -155,9 +180,9 @@ class ClaimPerksTest {
         ClaimPerks.Context owner = perks.evaluate(OWNER, WORLD, 1, 1);
         assertEquals(ClaimStanding.OWNER, owner.standing());
         assertTrue(owner.mayOpen() && owner.maySell());
-        assertEquals(17, owner.ownedChunks());
-        assertEquals(0, new BigDecimal("2").compareTo(owner.taxDiscount()), "16+ chunk tier");
-        assertEquals(2, owner.bonusListings());
+        assertEquals(121, owner.ownedChunks());
+        assertEquals(0, new BigDecimal("3").compareTo(owner.taxDiscount()), "64+ chunk tier");
+        assertEquals(5, owner.bonusListings());
 
         ClaimPerks.Context friend = perks.evaluate(FRIEND, WORLD, 1, 1);
         assertTrue(friend.mayOpen());

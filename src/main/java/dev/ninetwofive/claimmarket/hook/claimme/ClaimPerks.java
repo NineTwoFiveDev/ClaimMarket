@@ -55,7 +55,7 @@ public final class ClaimPerks {
         }
         ClaimStanding standing = hook.standing(playerId, worldId, chunkX, chunkZ);
         boolean needsChunks = !settings.taxDiscounts().isEmpty() || !settings.bonusListings().isEmpty();
-        int owned = needsChunks ? hook.ownedChunksNear(playerId, worldId, chunkX, chunkZ) : 0;
+        int owned = needsChunks ? hook.ownedChunks(playerId, worldId, chunkX, chunkZ) : 0;
         return new Context(
                 standing,
                 owned,
@@ -69,7 +69,7 @@ public final class ClaimPerks {
      * A player's claim situation for one market action.
      *
      * @param standing      how they relate to the claim they stand in
-     * @param ownedChunks   chunks they own nearby (see {@link ClaimHook#ownedChunksNear})
+     * @param ownedChunks   claimed chunks they own (see {@link ClaimHook#ownedChunks})
      * @param mayOpen       whether the claim rules let them open the market here
      * @param maySell       whether the claim rules let them list items or create orders here
      * @param taxDiscount   sales tax discount in percentage points

@@ -29,7 +29,7 @@ public interface ClaimHook {
         }
 
         @Override
-        public int ownedChunksNear(@NotNull UUID playerId, @NotNull UUID worldId, int chunkX, int chunkZ) {
+        public int ownedChunks(@NotNull UUID playerId, @NotNull UUID worldId, int chunkX, int chunkZ) {
             return 0;
         }
     };
@@ -60,16 +60,17 @@ public interface ClaimHook {
     @NotNull ClaimStanding standing(@NotNull UUID playerId, @NotNull UUID worldId, int chunkX, int chunkZ);
 
     /**
-     * Returns how many chunks the player owns in claims around a chunk, for land-size perks.
+     * Returns how many claimed chunks a player owns, for land-size perks.
      *
-     * <p>ClaimMe's API (version 1) can only look up claims by area, so this counts the player's claims
-     * within ClaimMe's largest query radius of the given chunk, not every claim they own on the server.</p>
+     * <p>With ClaimMe API version 2 or newer this is every chunk they own in every world. An older ClaimMe
+     * can only look up claims by area, so then only the player's claims within ClaimMe's largest query
+     * radius of the given chunk are counted.</p>
      *
      * @param playerId the player
-     * @param worldId  the world's UUID
-     * @param chunkX   centre chunk X
-     * @param chunkZ   centre chunk Z
+     * @param worldId  the world the player is in
+     * @param chunkX   the player's chunk X, used only for the older-ClaimMe fallback
+     * @param chunkZ   the player's chunk Z, used only for the older-ClaimMe fallback
      * @return the owned chunk count, 0 if the plugin is unavailable
      */
-    int ownedChunksNear(@NotNull UUID playerId, @NotNull UUID worldId, int chunkX, int chunkZ);
+    int ownedChunks(@NotNull UUID playerId, @NotNull UUID worldId, int chunkX, int chunkZ);
 }
