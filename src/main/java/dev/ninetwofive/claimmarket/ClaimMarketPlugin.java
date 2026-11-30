@@ -86,7 +86,7 @@ public final class ClaimMarketPlugin extends JavaPlugin {
         EconomyGateway economy = EconomyGateways.create(this, settings.locale(), settings.decimalPlaces());
         this.escrow = new EscrowService(economy, getLogger());
         if (!economy.isAvailable()) {
-            getLogger().warning("No economy found. Install Vault and an economy plugin to enable trading; "
+            getLogger().warning("No economy found. Install NineTwoFiveBanking to enable trading; "
                     + "players can still browse.");
         }
         this.claimHook = ClaimHooks.create(this);

@@ -9,7 +9,7 @@ website: https://builtbybit.com/members/ninetwofivedev.1009292/
 folia-supported: true
 load: POSTWORLD
 softdepend:
-  - Vault
+  - NineTwoFiveBanking
   - ClaimMe
   - PlaceholderAPI
 

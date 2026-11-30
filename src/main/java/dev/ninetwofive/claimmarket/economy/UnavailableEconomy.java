@@ -8,7 +8,7 @@ import java.util.UUID;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Used when Vault is not installed. Browsing still works; every money operation fails with
+ * Used when NineTwoFiveBanking is not installed. Browsing still works; every money operation fails with
  * {@link EconomyResult.Status#UNAVAILABLE} and nothing is taken or paid.
  */
 public final class UnavailableEconomy implements EconomyGateway {

@@ -5,7 +5,7 @@
 #  Reload with /claimmarketadmin reload. Storage settings need a full restart.
 #
 #  Durations are written as a number and a unit: 30s, 15m, 12h, 2d or 1w, and can be combined (1d12h).
-#  Money values are in your Vault economy's currency.
+#  Money values are in the NineTwoFiveBanking currency.
 # ---------------------------------------------------------------------------------------------------------
 
 # Do not change. ClaimMarket uses this to add new options to this file on update, keeping your values.

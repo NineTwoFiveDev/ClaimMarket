@@ -10,7 +10,7 @@ GUI auction house and escrowed buy orders for Paper, Purpur and Folia, with opti
 - **ClaimMe** (optional): tax discounts and extra listing slots by claimed land, or require players to
   stand in a claim to trade.
 
-Requires Java 21 and Minecraft 1.21.4 or newer. Vault and an economy plugin are needed for trading.
+Requires Java 21 and Minecraft 1.21.4 or newer. NineTwoFiveBanking is needed for trading.
 
 ## Commands
 
@@ -47,7 +47,7 @@ Limits: `claimmarket.listings.<n>` and `claimmarket.orders.<n>` (`unlimited` als
 | `scheduler` | `TaskScheduler` with Folia and Paper implementations. The only code that schedules tasks. |
 | `config` | BoostedYAML loading, typed `MarketSettings`, and the MiniMessage `MessageService`. |
 | `model` | Immutable `Listing`, `BuyOrder`, `TransactionRecord`, `BinEntry`, `ItemSnapshot`, and `Money` arithmetic. |
-| `economy` | Vault gateway, `EscrowService` and `EscrowHold` (exactly-once take/refund), `MarketPricing`. |
+| `economy` | NineTwoFiveBanking gateway, `EscrowService` and `EscrowHold` (exactly-once take/refund), `MarketPricing`. |
 | `hook/claimme` | ClaimMe soft hook and `ClaimPerks` (claim rules, tax discounts, bonus listings). |
 | `storage` | `MarketRepository` and its async HikariCP SQL implementation for SQLite, MySQL and MariaDB: schema migrations and atomic, version-checked trade operations. |
 | `service` | `TradeService` (escrow, then database, then capture or refund), `PayoutProcessor` (claim-then-pay of pending earnings and refunds) and `MarketMaintenance` (expiry sweep, bin purge). |
