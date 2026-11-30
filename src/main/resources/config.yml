@@ -62,7 +62,8 @@ auction-house:
   # Durations players can choose when listing an item. The first one is the default.
   durations: [12h, 1d, 2d, 3d, 7d]
   # Listings a player may have at once. Give more with the permission claimmarket.listings.<number>,
-  # for example claimmarket.listings.25. The highest number a player has wins.
+  # for example claimmarket.listings.25 (the highest number a player has wins), or with NineTwoFivePermissions
+  # meta, for example /perm group vip meta set claimmarket.listings 25 (meta replaces this value exactly).
   max-listings: 10
   # Fee paid when listing, not refunded if the item does not sell.
   listing-fee:
@@ -141,7 +142,7 @@ buy-orders:
   max-quantity: 4096
   # Durations players can choose. The first one is the default.
   durations: [1d, 3d, 7d, 14d]
-  # Orders a player may have at once. Give more with claimmarket.orders.<number>.
+  # Orders a player may have at once. Give more with claimmarket.orders.<number> or meta claimmarket.orders.
   max-orders: 5
   # Fee paid when creating an order, as a percent of its total value (0-100). Not refunded.
   creation-fee-percent: 0

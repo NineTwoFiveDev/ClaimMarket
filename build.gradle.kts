@@ -37,6 +37,13 @@ val claimMeApi: SourceSet = sourceSets.create("claimmeApi")
  */
 val bankingApi: SourceSet = sourceSets.create("bankingApi")
 
+/**
+ * NineTwoFivePermissions' public API, copied from NineTwoFivePermissions 1.0.0 (api module, commit f540502) into
+ * src/permissionsApi, so listing and order limits can come from its meta. The installed NineTwoFivePermissions jar
+ * provides the classes at runtime; never shaded.
+ */
+val permissionsApi: SourceSet = sourceSets.create("permissionsApi")
+
 dependencies {
     // Provided by the server at runtime (Paper, Purpur or Folia). Includes Adventure and MiniMessage.
     compileOnly("io.papermc.paper:paper-api:$minecraftVersion-R0.1-SNAPSHOT")
@@ -50,6 +57,9 @@ dependencies {
     compileOnly(bankingApi.output)
     "bankingApiCompileOnly"("io.papermc.paper:paper-api:$minecraftVersion-R0.1-SNAPSHOT")
     "bankingApiCompileOnly"("org.jetbrains:annotations:26.0.2")
+    compileOnly(permissionsApi.output)
+    "permissionsApiCompileOnly"("io.papermc.paper:paper-api:$minecraftVersion-R0.1-SNAPSHOT")
+    "permissionsApiCompileOnly"("org.jetbrains:annotations:26.0.2")
 
     // Shaded and relocated into the plugin JAR.
     implementation("dev.dejvokep:boosted-yaml:1.3.7")
@@ -62,6 +72,7 @@ dependencies {
     testImplementation("io.papermc.paper:paper-api:$minecraftVersion-R0.1-SNAPSHOT")
     testImplementation(claimMeApi.output)
     testImplementation(bankingApi.output)
+    testImplementation(permissionsApi.output)
     testImplementation(platform("org.junit:junit-bom:5.13.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")

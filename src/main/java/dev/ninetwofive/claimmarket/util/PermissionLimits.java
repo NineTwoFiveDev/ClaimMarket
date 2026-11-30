@@ -1,17 +1,63 @@
 package dev.ninetwofive.claimmarket.util;
 
+import dev.ninetwofive.claimmarket.hook.permissions.PermissionsHook;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.OptionalInt;
+import java.util.UUID;
+import org.bukkit.entity.Player;
 import org.bukkit.permissions.PermissionAttachmentInfo;
 import org.bukkit.permissions.Permissible;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Reads numbered permission limits such as {@code claimmarket.listings.25}.
+ * Reads limits such as the number of listings: NineTwoFivePermissions meta ({@code claimmarket.listings = 25}) or
+ * numbered permissions ({@code claimmarket.listings.25}).
  */
 public final class PermissionLimits {
 
     private PermissionLimits() {
+    }
+
+    /**
+     * Returns an online player's limit for {@code key}, in this order:
+     * <ol>
+     *     <li>unlimited if they are granted {@code <key>.unlimited};</li>
+     *     <li>with NineTwoFivePermissions, meta {@code <key>} if it is a number (negative means unlimited), which
+     *         replaces the configured limit, so it can also lower it;</li>
+     *     <li>otherwise {@link #highest}: the configured limit or the highest {@code <key>.<n>}, whichever is
+     *         higher.</li>
+     * </ol>
+     *
+     * <p>Reads the player's effective permissions, so call it on the player's own thread.</p>
+     *
+     * @param player       the player
+     * @param key          the limit key without a trailing dot, for example {@code claimmarket.listings}
+     * @param defaultLimit the configured limit
+     * @return the limit, {@link Integer#MAX_VALUE} for unlimited
+     */
+    public static int limit(@NotNull Player player, @NotNull String key, int defaultLimit) {
+        Objects.requireNonNull(player, "player");
+        Objects.requireNonNull(key, "key");
+        int fromNodes = highest(player, key + ".", defaultLimit);
+        if (fromNodes == Integer.MAX_VALUE) {
+            return fromNodes;
+        }
+        OptionalInt meta = PermissionsHook.meta(player, key);
+        return meta.isPresent() ? meta.getAsInt() : fromNodes;
+    }
+
+    /**
+     * Returns the limit for a player who is offline. Only NineTwoFivePermissions can answer that (see
+     * {@link PermissionsHook#offlineLimit}); without it, or while their data loads, this is the configured limit.
+     *
+     * @param playerId     the player
+     * @param key          the limit key without a trailing dot
+     * @param defaultLimit the configured limit
+     * @return the limit, {@link Integer#MAX_VALUE} for unlimited
+     */
+    public static int offlineLimit(@NotNull UUID playerId, @NotNull String key, int defaultLimit) {
+        return PermissionsHook.offlineLimit(playerId, key, defaultLimit).orElse(defaultLimit);
     }
 
     /**

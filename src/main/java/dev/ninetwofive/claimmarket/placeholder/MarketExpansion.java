@@ -79,15 +79,15 @@ public final class MarketExpansion extends PlaceholderExpansion {
             case "listings" -> Integer.toString(stats.listings());
             case "orders" -> Integer.toString(stats.orders());
             case "bin" -> Integer.toString(stats.binItems());
-            case "listings_max" -> limit(player, "claimmarket.listings.", settings.get().auction().maxListings());
-            case "orders_max" -> limit(player, "claimmarket.orders.", settings.get().orders().maxOrders());
+            case "listings_max" -> limit(player, "claimmarket.listings", settings.get().auction().maxListings());
+            case "orders_max" -> limit(player, "claimmarket.orders", settings.get().orders().maxOrders());
             default -> null;
         };
     }
 
-    private static @NotNull String limit(@NotNull OfflinePlayer player, @NotNull String prefix, int configured) {
-        int limit = player instanceof Player online ? PermissionLimits.highest(online, prefix, configured)
-                : configured;
+    private static @NotNull String limit(@NotNull OfflinePlayer player, @NotNull String key, int configured) {
+        int limit = player instanceof Player online ? PermissionLimits.limit(online, key, configured)
+                : PermissionLimits.offlineLimit(player.getUniqueId(), key, configured);
         return limit == Integer.MAX_VALUE ? "∞" : Integer.toString(limit);
     }
 }

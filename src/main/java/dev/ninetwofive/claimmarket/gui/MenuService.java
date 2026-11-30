@@ -257,27 +257,28 @@ public final class MenuService {
     }
 
     /**
-     * Returns how many listings the player may have: the configured limit or their best
-     * {@code claimmarket.listings.<n>} permission, plus ClaimMe bonus slots.
+     * Returns how many listings the player may have: NineTwoFivePermissions meta {@code claimmarket.listings}, or
+     * the configured limit or their best {@code claimmarket.listings.<n>} permission, plus ClaimMe bonus slots.
      *
      * @param player the player
      * @param perks  their claim context
      * @return the limit
      */
     public int listingLimit(@NotNull Player player, @NotNull ClaimPerks.Context perks) {
-        int base = PermissionLimits.highest(player, "claimmarket.listings.", settings().auction().maxListings());
+        int base = PermissionLimits.limit(player, "claimmarket.listings", settings().auction().maxListings());
         long total = (long) base + Math.max(0, perks.bonusListings());
         return (int) Math.min(Integer.MAX_VALUE, total);
     }
 
     /**
-     * Returns how many buy orders the player may have.
+     * Returns how many buy orders the player may have: meta {@code claimmarket.orders}, or the configured limit or
+     * their best {@code claimmarket.orders.<n>} permission.
      *
      * @param player the player
      * @return the limit
      */
     public int orderLimit(@NotNull Player player) {
-        return PermissionLimits.highest(player, "claimmarket.orders.", settings().orders().maxOrders());
+        return PermissionLimits.limit(player, "claimmarket.orders", settings().orders().maxOrders());
     }
 
     /**
