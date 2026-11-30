@@ -1,0 +1,174 @@
+# ---------------------------------------------------------------------------------------------------------
+#  ClaimMarket messages
+#
+#  Every message uses MiniMessage: https://docs.advntr.dev/minimessage/format.html
+#  Legacy & colour codes are not supported. Set a message to "" to turn it off.
+#  <prefix> works in every message. Other placeholders are listed above each section.
+#  Reload with /claimmarketadmin reload.
+# ---------------------------------------------------------------------------------------------------------
+
+# Do not change. ClaimMarket uses this to add new messages to this file on update, keeping your edits.
+config-version: 1
+
+prefix: "<dark_gray>[</dark_gray><gradient:#f5c542:#f59e42>Market</gradient><dark_gray>]</dark_gray> "
+
+general:
+  no-permission: "<prefix><red>You don't have permission to do that."
+  players-only: "<prefix><red>Only players can use this command."
+  unknown-subcommand: "<prefix><red>Unknown subcommand. Try <white><usage></white>."
+  usage: "<prefix><gray>Usage: <white><usage>"
+  invalid-number: "<prefix><red>'<input>' is not a valid number."
+  invalid-duration: "<prefix><red>'<input>' is not a duration. Use 12h, 1d, 7d and so on."
+  economy-missing: "<prefix><red>The market is unavailable: no economy plugin is installed."
+  storage-error: "<prefix><red>Something went wrong saving that. Nothing was changed; please try again."
+  feature-disabled: "<prefix><red>That part of the market is turned off on this server."
+  on-cooldown: "<prefix><red>Slow down! Try again in <white><time></white>."
+  # <amount>
+  insufficient-funds: "<prefix><red>You need <white><amount></white> for that."
+  inventory-full: "<prefix><yellow>Your inventory is full, so the items went to your collection bin <gray>(/ah bin)</gray>."
+
+# <item> <amount> <price> <seller> <buyer> <duration> <count> <max> <tax> <fee>
+auction:
+  hold-item: "<prefix><red>Hold the item you want to sell in your main hand."
+  item-blacklisted: "<prefix><red>That item can't be sold on the auction house."
+  item-damaged: "<prefix><red>Damaged items can't be sold. Repair it first."
+  price-too-low: "<prefix><red>The lowest price allowed is <white><price></white>."
+  price-too-high: "<prefix><red>The highest price allowed is <white><price></white>."
+  limit-reached: "<prefix><red>You already have <white><count>/<max></white> listings. Wait for one to sell or cancel one."
+  bin-full: "<prefix><red>Your collection bin is full. Collect your items with <white>/ah bin</white> first."
+  listed: "<prefix><green>Listed <white><amount>x <item></white> for <gold><price></gold> for <white><duration></white>."
+  listing-fee-paid: "<prefix><gray>You paid a listing fee of <gold><fee></gold>."
+  broadcast: "<prefix><white><seller></white> <gray>listed</gray> <white><amount>x <item></white> <gray>for</gray> <gold><price></gold><gray>.</gray> <click:run_command:/ah><hover:show_text:'<gray>Open the auction house'><aqua>[View]</aqua></hover></click>"
+  purchased: "<prefix><green>You bought <white><amount>x <item></white> from <white><seller></white> for <gold><price></gold>."
+  sold: "<prefix><green><white><buyer></white> bought your <white><amount>x <item></white> for <gold><price></gold> <gray>(<tax> tax)</gray>."
+  own-listing: "<prefix><red>You can't buy your own listing."
+  already-sold: "<prefix><red>Someone bought that just before you. You were not charged."
+  cancelled: "<prefix><yellow>Listing cancelled. <white><amount>x <item></white> is waiting in your collection bin."
+  expired: "<prefix><yellow>Your listing of <white><amount>x <item></white> expired and is in your collection bin."
+  admin-removed: "<prefix><yellow>An admin removed your listing of <white><amount>x <item></white>. It is in your collection bin."
+
+# <item> <amount> <filled> <remaining> <unit-price> <total> <buyer> <seller> <duration> <count> <max> <fee> <tax>
+orders:
+  item-blacklisted: "<prefix><red>That item can't be ordered."
+  price-too-low: "<prefix><red>The lowest price per item is <white><unit-price></white>."
+  price-too-high: "<prefix><red>The highest price per item is <white><unit-price></white>."
+  quantity-invalid: "<prefix><red>You can order between 1 and <white><max></white> items."
+  limit-reached: "<prefix><red>You already have <white><count>/<max></white> buy orders."
+  created: "<prefix><green>Buy order created for <white><amount>x <item></white> at <gold><unit-price></gold> each. <gold><total></gold> is held until it is filled."
+  creation-fee-paid: "<prefix><gray>You paid an order fee of <gold><fee></gold>."
+  filled-by-you: "<prefix><green>You delivered <white><amount>x <item></white> to <white><buyer></white> and earned <gold><total></gold> <gray>(<tax> tax)</gray>."
+  filled-for-you: "<prefix><green><white><seller></white> delivered <white><amount>x <item></white> for your order. <gray>(<remaining> still wanted)</gray>"
+  completed: "<prefix><green>Your buy order for <white><item></white> is complete! Collect the items with <white>/ah bin</white>."
+  nothing-to-deliver: "<prefix><red>You don't have any matching <white><item></white> in your inventory."
+  own-order: "<prefix><red>You can't fill your own buy order."
+  already-filled: "<prefix><red>That order was filled just before you. Your items were not taken."
+  cancelled: "<prefix><yellow>Buy order cancelled. <gold><total></gold> was refunded."
+  expired: "<prefix><yellow>Your buy order for <white><item></white> expired. <gold><total></gold> was refunded and <white><filled></white> delivered items are in your collection bin."
+
+# <count> <amount> <total>
+bin:
+  empty: "<prefix><gray>Your collection bin is empty."
+  collected: "<prefix><green>Collected <white><count></white> items from your collection bin."
+  partly-collected: "<prefix><yellow>Collected <white><count></white> items. Make room in your inventory for the rest."
+  earnings-paid: "<prefix><green>You received <gold><total></gold> from sales while you were away."
+
+# <count> <total>
+notifications:
+  join-summary: "<prefix><gray>While you were away: <white><count></white> market updates. <click:run_command:/ah bin><hover:show_text:'<gray>Open your collection bin'><aqua>[Open bin]</aqua></hover></click>"
+
+claimme:
+  # <role>
+  need-claim-to-open: "<prefix><red>You need to be standing in a claim you belong to to use the market."
+  need-claim-to-sell: "<prefix><red>You need to be standing in your own claim to sell or create orders."
+  # <discount>
+  tax-discount-applied: "<prefix><gray>Your land discount saved you <green><discount></green> on tax."
+
+# <version> <platform> <storage> <economy> <claimme> <placeholderapi>
+admin:
+  reloaded: "<prefix><green>Reloaded config.yml and messages.yml."
+  reload-failed: "<prefix><red>Reload failed: <white><error></white>. The previous settings are still active; see the console."
+  version: "<prefix><gray>ClaimMarket <white><version></white> on <white><platform></white> <dark_gray>|</dark_gray> storage <white><storage></white> <dark_gray>|</dark_gray> economy <white><economy></white> <dark_gray>|</dark_gray> ClaimMe <white><claimme></white> <dark_gray>|</dark_gray> PlaceholderAPI <white><placeholderapi></white>"
+  hooked: "<green>found"
+  not-hooked: "<red>not found"
+
+# Menu titles, item names and lore. Lore entries are lists, one line each.
+gui:
+  auction-house:
+    # <page> <pages> <category>
+    title: "<dark_gray>Auction House <gray>(<page>/<pages>)"
+    # <seller> <price> <time-left>
+    listing-lore:
+      - ""
+      - "<gray>Seller: <white><seller>"
+      - "<gray>Price: <gold><price>"
+      - "<gray>Expires in: <white><time-left>"
+      - ""
+      - "<yellow>Click to buy"
+    own-listing-lore:
+      - ""
+      - "<gray>Price: <gold><price>"
+      - "<gray>Expires in: <white><time-left>"
+      - ""
+      - "<red>Shift-click to cancel"
+  create-listing:
+    title: "<dark_gray>Sell an item"
+    # <price> <duration> <fee> <tax>
+    summary-lore:
+      - "<gray>Price: <gold><price>"
+      - "<gray>Duration: <white><duration>"
+      - "<gray>Listing fee: <gold><fee>"
+      - "<gray>Sales tax: <white><tax>"
+    confirm: "<green><b>Confirm listing"
+    set-price: "<yellow>Set price"
+    set-duration: "<yellow>Duration: <white><duration>"
+  buy-orders:
+    # <page> <pages>
+    title: "<dark_gray>Buy Orders <gray>(<page>/<pages>)"
+    # <buyer> <unit-price> <filled> <amount> <remaining>
+    order-lore:
+      - ""
+      - "<gray>Buyer: <white><buyer>"
+      - "<gray>Pays: <gold><unit-price></gold> <gray>each"
+      - "<gray>Progress: <white><filled>/<amount>"
+      - ""
+      - "<yellow>Click to deliver from your inventory"
+  collection-bin:
+    # <page> <pages>
+    title: "<dark_gray>Collection Bin <gray>(<page>/<pages>)"
+    collect-all: "<green>Collect all"
+  confirm:
+    title: "<dark_gray>Are you sure?"
+    yes: "<green><b>Confirm"
+    no: "<red><b>Cancel"
+  controls:
+    previous-page: "<yellow>Previous page"
+    next-page: "<yellow>Next page"
+    close: "<red>Close"
+    back: "<yellow>Back"
+    search: "<aqua>Search"
+    # <query>
+    search-active: "<aqua>Search: <white><query>"
+    search-prompt: "<prefix><gray>Type what you're looking for in chat, or <white>cancel</white>."
+    # <sort>
+    sort: "<aqua>Sort: <white><sort>"
+    # <category>
+    category: "<aqua>Category: <white><category>"
+    my-listings: "<gold>My listings"
+    my-orders: "<gold>My orders"
+    collection-bin: "<gold>Collection bin"
+  sort:
+    newest: "Newest"
+    oldest: "Oldest"
+    price-low: "Price: low to high"
+    price-high: "Price: high to low"
+    ending-soon: "Ending soon"
+  categories:
+    all: "All"
+    blocks: "Blocks"
+    tools: "Tools"
+    combat: "Combat"
+    food: "Food"
+    potions: "Potions"
+    enchanting: "Enchanting"
+    redstone: "Redstone"
+    misc: "Miscellaneous"
