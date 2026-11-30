@@ -29,6 +29,8 @@ Requires Java 21 and Minecraft 1.21.4 or newer. Vault and an economy plugin are 
 | `model` | Immutable `Listing`, `BuyOrder`, `TransactionRecord`, `BinEntry`, `ItemSnapshot`, and `Money` arithmetic. |
 | `economy` | Vault gateway, `EscrowService` and `EscrowHold` (exactly-once take/refund), `MarketPricing`. |
 | `hook/claimme` | ClaimMe soft hook and `ClaimPerks` (claim rules, tax discounts, bonus listings). |
+| `storage` | `MarketRepository` and its async HikariCP SQL implementation for SQLite, MySQL and MariaDB: schema migrations and atomic, version-checked trade operations. |
+| `service` | `PayoutProcessor` (claim-then-pay of pending earnings and refunds) and `MarketMaintenance` (expiry sweep, bin purge). |
 | `command` | Commands. |
 | `util` | Platform detection, duration parsing, numbered permission limits. |
 

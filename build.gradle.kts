@@ -61,6 +61,8 @@ dependencies {
     testImplementation(platform("org.junit:junit-bom:5.13.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+    testRuntimeOnly("org.xerial:sqlite-jdbc:3.47.1.0")
+    testRuntimeOnly("com.mysql:mysql-connector-j:9.1.0")
 }
 
 tasks {

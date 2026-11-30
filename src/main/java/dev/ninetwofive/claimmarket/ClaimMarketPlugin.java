@@ -13,7 +13,14 @@ import dev.ninetwofive.claimmarket.hook.claimme.ClaimHook;
 import dev.ninetwofive.claimmarket.hook.claimme.ClaimHooks;
 import dev.ninetwofive.claimmarket.hook.claimme.ClaimPerks;
 import dev.ninetwofive.claimmarket.scheduler.TaskScheduler;
+import dev.ninetwofive.claimmarket.service.MarketMaintenance;
+import dev.ninetwofive.claimmarket.service.PayoutProcessor;
+import dev.ninetwofive.claimmarket.storage.MarketRepositories;
+import dev.ninetwofive.claimmarket.storage.MarketRepository;
+import dev.ninetwofive.claimmarket.storage.StorageException;
+import java.time.Clock;
 import java.util.Objects;
+import java.util.concurrent.CompletionException;
 import java.util.logging.Level;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -33,6 +40,9 @@ public final class ClaimMarketPlugin extends JavaPlugin {
     private @Nullable StorageSettings storageSettings;
     private @Nullable EscrowService escrow;
     private @Nullable ClaimHook claimHook;
+    private @Nullable MarketRepository repository;
+    private @Nullable PayoutProcessor payouts;
+    private @Nullable MarketMaintenance maintenance;
 
     @Override
     public void onEnable() {
@@ -58,6 +68,15 @@ public final class ClaimMarketPlugin extends JavaPlugin {
         }
         this.claimHook = ClaimHooks.create(this);
 
+        if (!openDatabase()) {
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+        this.payouts = new PayoutProcessor(repository, escrow, getLogger());
+        this.maintenance = new MarketMaintenance(repository, payouts, () -> configManager().settings(),
+                Clock.systemUTC(), getLogger());
+        maintenance.start(scheduler);
+
         registerCommand("claimmarketadmin", new AdminCommand(this));
 
         getLogger().info("Running on " + scheduler.platform().displayName()
@@ -65,8 +84,40 @@ public final class ClaimMarketPlugin extends JavaPlugin {
                 + economy.providerName() + ", claims " + claimHook.describe() + ".");
     }
 
+    /**
+     * Connects to the configured database and brings its tables up to date. Startup waits for this, so
+     * no player can trade before the market is ready.
+     *
+     * @return {@code true} on success; on failure the reason is logged
+     */
+    private boolean openDatabase() {
+        MarketRepository opened;
+        try {
+            opened = MarketRepositories.create(storageSettings(), getDataFolder().toPath(), getLogger());
+        } catch (StorageException e) {
+            getLogger().log(Level.SEVERE, e.getMessage() + ". Check the storage section of config.yml.", e);
+            return false;
+        }
+        try {
+            opened.initialize().join();
+        } catch (CompletionException e) {
+            Throwable cause = e.getCause() == null ? e : e.getCause();
+            getLogger().log(Level.SEVERE, "Could not prepare the database tables: " + cause.getMessage(), cause);
+            opened.close();
+            return false;
+        }
+        this.repository = opened;
+        return true;
+    }
+
     @Override
     public void onDisable() {
+        MarketMaintenance activeMaintenance = maintenance;
+        if (activeMaintenance != null) {
+            activeMaintenance.stop();
+        }
+        maintenance = null;
+        payouts = null;
         TaskScheduler active = scheduler;
         if (active != null) {
             active.shutdown();
@@ -78,6 +129,12 @@ public final class ClaimMarketPlugin extends JavaPlugin {
             activeEscrow.close();
         }
         escrow = null;
+        // After the escrow service, whose final refunds may still be writing payout rows.
+        MarketRepository activeRepository = repository;
+        if (activeRepository != null) {
+            activeRepository.close();
+        }
+        repository = null;
     }
 
     /**
@@ -118,6 +175,26 @@ public final class ClaimMarketPlugin extends JavaPlugin {
      */
     public @NotNull EscrowService escrow() {
         return requireEnabled(escrow, "escrow service");
+    }
+
+    /**
+     * Returns the market database.
+     *
+     * @return the repository
+     * @throws IllegalStateException if the plugin is not enabled
+     */
+    public @NotNull MarketRepository repository() {
+        return requireEnabled(repository, "database");
+    }
+
+    /**
+     * Returns the payout processor, which pays sellers and refunds buyers from the pending payouts table.
+     *
+     * @return the processor
+     * @throws IllegalStateException if the plugin is not enabled
+     */
+    public @NotNull PayoutProcessor payouts() {
+        return requireEnabled(payouts, "payout processor");
     }
 
     /**
