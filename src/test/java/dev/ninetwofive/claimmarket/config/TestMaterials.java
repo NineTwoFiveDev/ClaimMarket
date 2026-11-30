@@ -6,9 +6,9 @@ import org.bukkit.Material;
 import org.jetbrains.annotations.NotNull;
 
 /** Material facts for tests, which run without a server and so without item or block registries. */
-final class TestMaterials implements MaterialInfo {
+public final class TestMaterials implements MaterialInfo {
 
-    static final TestMaterials INSTANCE = new TestMaterials();
+    public static final TestMaterials INSTANCE = new TestMaterials();
 
     private static final Set<Material> NOT_ITEMS = EnumSet.of(Material.AIR, Material.CAVE_AIR, Material.VOID_AIR,
             Material.WATER, Material.LAVA, Material.FIRE);

@@ -70,7 +70,8 @@ auction-house:
     percent: 0
     # Flat amount added to the percentage.
     flat: 0
-  # Percent of the sale price taken from the seller when an item sells (0-100).
+  # Percent of the sale price taken from the seller when an item sells (0-100). Each listing keeps the
+  # rate it was listed with, so changing this only affects new listings.
   sales-tax-percent: 5
   # Seconds a player must wait between creating listings. 0 to turn off.
   listing-cooldown: 3s
@@ -182,16 +183,20 @@ claimme:
   require-claim-to-open: false
   # Only let players create listings or orders while standing in their own claim.
   require-claim-to-sell: false
-  # Sales tax discount for players who own at least one claim, in percentage points
-  # (5 means a 5% tax becomes 0%). Tiers are checked from the largest claim size down.
+  # Land perks are worked out when a player lists an item, from the chunks they own in claims around
+  # where they are standing (within ClaimMe's largest search radius). The tax discount is locked into
+  # the listing, so the seller always gets what the menu showed them.
+  #
+  # Sales tax discount in percentage points (5 means a 5% tax becomes 0%). The highest tier the player
+  # reaches wins.
   tax-discounts:
     enabled: false
-    # Total claimed chunks owned -> discount in percentage points.
+    # Claimed chunks owned nearby -> discount in percentage points.
     tiers:
       1: 1
       16: 2
       64: 3
-  # Extra listing slots for players who own claims, by total chunks owned.
+  # Extra listing slots, by claimed chunks owned nearby.
   bonus-listings:
     enabled: false
     tiers:

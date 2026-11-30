@@ -26,10 +26,16 @@ Requires Java 21 and Minecraft 1.21.4 or newer. Vault and an economy plugin are 
 | --- | --- |
 | `scheduler` | `TaskScheduler` with Folia and Paper implementations. The only code that schedules tasks. |
 | `config` | BoostedYAML loading, typed `MarketSettings`, and the MiniMessage `MessageService`. |
+| `model` | Immutable `Listing`, `BuyOrder`, `TransactionRecord`, `BinEntry`, `ItemSnapshot`, and `Money` arithmetic. |
+| `economy` | Vault gateway, `EscrowService` and `EscrowHold` (exactly-once take/refund), `MarketPricing`. |
+| `hook/claimme` | ClaimMe soft hook and `ClaimPerks` (claim rules, tax discounts, bonus listings). |
 | `command` | Commands. |
-| `util` | Platform detection and duration parsing. |
+| `util` | Platform detection, duration parsing, numbered permission limits. |
 
-Later phases add `model`, `economy`, `hook/claimme`, `storage`, `gui` and `listener`.
+Later phases add `storage`, `gui` and `listener`.
+
+`src/claimmeApi` is a compile-only copy of ClaimMe's public API (ClaimMe is not on a Maven repository). It is
+never packaged; the installed ClaimMe provides those classes at runtime.
 
 ## Threading rules
 

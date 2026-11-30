@@ -3,6 +3,8 @@ package dev.ninetwofive.claimmarket.command;
 import dev.ninetwofive.claimmarket.ClaimMarketPlugin;
 import dev.ninetwofive.claimmarket.config.ConfigException;
 import dev.ninetwofive.claimmarket.config.MessageService;
+import dev.ninetwofive.claimmarket.economy.EconomyGateway;
+import dev.ninetwofive.claimmarket.hook.claimme.ClaimHook;
 import dev.ninetwofive.claimmarket.scheduler.TaskScheduler;
 import java.util.List;
 import java.util.Locale;
@@ -10,6 +12,7 @@ import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.logging.Level;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -101,19 +104,23 @@ public final class AdminCommand implements TabExecutor {
 
     private void version(@NotNull CommandSender sender) {
         MessageService messages = plugin.configManager().messages();
+        EconomyGateway economy = plugin.escrow().economy();
+        ClaimHook claims = plugin.claimHook();
+        boolean papi = plugin.getServer().getPluginManager().isPluginEnabled("PlaceholderAPI");
         messages.send(sender, "admin.version",
                 Placeholder.unparsed("version", plugin.getPluginMeta().getVersion()),
                 Placeholder.unparsed("platform", plugin.scheduler().platform().displayName()),
                 Placeholder.unparsed("storage", plugin.storageSettings().type().configName()),
-                Placeholder.component("economy", hookState(messages, "Vault")),
-                Placeholder.component("claimme", hookState(messages, "ClaimMe")),
-                Placeholder.component("placeholderapi", hookState(messages, "PlaceholderAPI")));
+                Placeholder.component("economy", hookState(messages, economy.isAvailable(), economy.providerName())),
+                Placeholder.component("claimme", hookState(messages, claims.isAvailable(), claims.describe())),
+                Placeholder.component("placeholderapi", hookState(messages, papi, "PlaceholderAPI")));
     }
 
-    private @NotNull net.kyori.adventure.text.Component hookState(@NotNull MessageService messages,
-                                                                  @NotNull String pluginName) {
-        boolean enabled = plugin.getServer().getPluginManager().isPluginEnabled(pluginName);
-        return messages.component(enabled ? "admin.hooked" : "admin.not-hooked");
+    private static @NotNull Component hookState(@NotNull MessageService messages, boolean available,
+                                                @NotNull String name) {
+        return available
+                ? messages.component("admin.hooked", Placeholder.unparsed("name", name))
+                : messages.component("admin.not-hooked");
     }
 
     /**

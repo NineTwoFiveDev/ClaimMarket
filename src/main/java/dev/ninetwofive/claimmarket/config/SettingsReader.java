@@ -56,7 +56,7 @@ final class SettingsReader {
 
     /** Returns the keys directly below a route, in file order. */
     @NotNull List<String> childKeys(@NotNull String route) {
-        Optional<Section> section = root.getOptionalSection(route);
+        Optional<Section> section = optionalSection(route);
         if (section.isEmpty()) {
             return List.of();
         }
@@ -170,7 +170,7 @@ final class SettingsReader {
 
     /** Reads every direct child of a section as a string, preserving file order. */
     @NotNull Map<String, String> stringMap(@NotNull String route) {
-        Optional<Section> section = root.getOptionalSection(route);
+        Optional<Section> section = optionalSection(route);
         if (section.isEmpty()) {
             return Map.of();
         }
@@ -259,6 +259,19 @@ final class SettingsReader {
             warn(route, "'" + raw + "' is not one of " + allowed + ", using " + def.name().toLowerCase(Locale.ROOT));
             return def;
         }
+    }
+
+    /**
+     * Returns a child section, falling back to the bundled defaults when the server's file lacks it, the
+     * same way single values do.
+     */
+    private @NotNull Optional<Section> optionalSection(@NotNull String route) {
+        Optional<Section> own = root.getOptionalSection(route);
+        if (own.isPresent()) {
+            return own;
+        }
+        Section defaults = root.getDefaults();
+        return defaults == null ? Optional.empty() : defaults.getOptionalSection(route);
     }
 
     /** Logs a problem with a value, naming the file and the full route. */

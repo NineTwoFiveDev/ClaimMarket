@@ -24,6 +24,13 @@ java {
     withSourcesJar()
 }
 
+/**
+ * ClaimMe's public API, copied from ClaimMe 1.1.0 into src/claimmeApi. ClaimMe is not on a Maven repository,
+ * so the plugin compiles against this copy and the installed ClaimMe jar provides the classes at runtime.
+ * It is never shaded into the ClaimMarket jar.
+ */
+val claimMeApi: SourceSet = sourceSets.create("claimmeApi")
+
 dependencies {
     // Provided by the server at runtime (Paper, Purpur or Folia). Includes Adventure and MiniMessage.
     compileOnly("io.papermc.paper:paper-api:$minecraftVersion-R0.1-SNAPSHOT")
@@ -34,8 +41,9 @@ dependencies {
         exclude(group = "org.bukkit", module = "bukkit")
     }
     compileOnly("me.clip:placeholderapi:2.11.6")
-    // ClaimMe is not published to a Maven repository. Its public API (dev.ninetwofive.claimme.api) is reached
-    // through Bukkit's ServicesManager and is wired up in Phase 2.
+    compileOnly(claimMeApi.output)
+    "claimmeApiCompileOnly"("io.papermc.paper:paper-api:$minecraftVersion-R0.1-SNAPSHOT")
+    "claimmeApiCompileOnly"("org.jetbrains:annotations:26.0.2")
 
     // Shaded and relocated into the plugin JAR.
     implementation("dev.dejvokep:boosted-yaml:1.3.7")
@@ -46,6 +54,10 @@ dependencies {
     // The SQLite and MySQL JDBC drivers are bundled by Paper/Folia, so they are not shaded.
 
     testImplementation("io.papermc.paper:paper-api:$minecraftVersion-R0.1-SNAPSHOT")
+    testImplementation(claimMeApi.output)
+    testImplementation("com.github.MilkBowl:VaultAPI:1.7.1") {
+        exclude(group = "org.bukkit", module = "bukkit")
+    }
     testImplementation(platform("org.junit:junit-bom:5.13.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")

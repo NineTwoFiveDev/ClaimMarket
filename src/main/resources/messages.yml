@@ -88,7 +88,8 @@ admin:
   reloaded: "<prefix><green>Reloaded config.yml and messages.yml."
   reload-failed: "<prefix><red>Reload failed: <white><error></white>. The previous settings are still active; see the console."
   version: "<prefix><gray>ClaimMarket <white><version></white> on <white><platform></white> <dark_gray>|</dark_gray> storage <white><storage></white> <dark_gray>|</dark_gray> economy <white><economy></white> <dark_gray>|</dark_gray> ClaimMe <white><claimme></white> <dark_gray>|</dark_gray> PlaceholderAPI <white><placeholderapi></white>"
-  hooked: "<green>found"
+  # <name>
+  hooked: "<green><name>"
   not-hooked: "<red>not found"
 
 # Menu titles, item names and lore. Lore entries are lists, one line each.
