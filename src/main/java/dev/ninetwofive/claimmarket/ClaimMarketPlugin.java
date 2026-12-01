@@ -15,6 +15,7 @@ import dev.ninetwofive.claimmarket.economy.MarketPricing;
 import dev.ninetwofive.claimmarket.hook.claimme.ClaimHook;
 import dev.ninetwofive.claimmarket.hook.claimme.ClaimHooks;
 import dev.ninetwofive.claimmarket.hook.claimme.ClaimPerks;
+import dev.ninetwofive.claimmarket.hook.permissions.PermissionsHook;
 import dev.ninetwofive.claimmarket.scheduler.TaskScheduler;
 import dev.ninetwofive.claimmarket.gui.ChatPrompts;
 import dev.ninetwofive.claimmarket.gui.ClickGuard;
@@ -158,6 +159,7 @@ public final class ClaimMarketPlugin extends JavaPlugin {
     @Override
     public void onDisable() {
         closeOpenMenus();
+        PermissionsHook.clearCache();
         Runnable unregister = unregisterPlaceholders;
         if (unregister != null) {
             unregister.run();
