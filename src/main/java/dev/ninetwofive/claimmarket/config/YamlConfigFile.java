@@ -7,9 +7,11 @@ import dev.dejvokep.boostedyaml.settings.general.GeneralSettings;
 import dev.dejvokep.boostedyaml.settings.loader.LoaderSettings;
 import dev.dejvokep.boostedyaml.settings.updater.UpdaterSettings;
 import dev.dejvokep.boostedyaml.updater.Updater;
-import java.io.File;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Map;
 import java.util.Objects;
 import org.bukkit.plugin.Plugin;
@@ -22,6 +24,13 @@ import org.jetbrains.annotations.NotNull;
  * {@code config-version} than the one on disk, new keys and comments are merged in while the server
  * owner's values are kept, and the file is saved. Missing keys always fall back to the bundled value at
  * read time, so a partially deleted file never breaks the plugin.</p>
+ *
+ * <p>The file is read into memory with a stream that is closed straight away, and the document is parsed
+ * from those bytes. BoostedYAML's {@code YamlDocument.create(File, ...)} opens a {@code FileInputStream}
+ * that it never closes; on Windows that open handle locks the file, so it cannot be deleted, renamed or
+ * replaced (for example by an editor, a sync client such as OneDrive, or a test's temporary folder) until
+ * the stream happens to be garbage collected. As a result the returned document is not tied to a file:
+ * save it with {@link YamlDocument#save(java.io.File)}.</p>
  */
 public final class YamlConfigFile {
 
@@ -86,20 +95,50 @@ public final class YamlConfigFile {
     public static @NotNull YamlDocument load(@NotNull Plugin plugin, @NotNull String fileName) {
         Objects.requireNonNull(plugin, "plugin");
         Objects.requireNonNull(fileName, "fileName");
-        File file = new File(plugin.getDataFolder(), fileName);
-        try (InputStream defaults = plugin.getResource(fileName)) {
-            if (defaults == null) {
+        byte[] defaults;
+        try (InputStream in = plugin.getResource(fileName)) {
+            if (in == null) {
                 throw new IOException("Bundled resource " + fileName + " is missing from the plugin JAR");
             }
+            defaults = in.readAllBytes();
+        } catch (IOException e) {
+            throw new ConfigException("Could not load " + fileName + ": " + e.getMessage(), e);
+        }
+        return load(plugin.getDataFolder().toPath().resolve(fileName), defaults, fileName);
+    }
+
+    /**
+     * Loads (creating if absent) and updates a YAML file against bundled defaults, saving it only when the
+     * update or the missing-key merge changed something. No file handle stays open afterwards.
+     *
+     * @param file     the file on disk
+     * @param defaults the bundled file's bytes
+     * @param fileName the file name, used to pick its key relocations and in error messages
+     * @return the loaded document
+     * @throws ConfigException if the file cannot be read, parsed or written
+     */
+    static @NotNull YamlDocument load(@NotNull Path file, byte @NotNull [] defaults, @NotNull String fileName) {
+        try {
+            if (Files.notExists(file)) {
+                Path parent = file.getParent();
+                if (parent != null) {
+                    Files.createDirectories(parent);
+                }
+                Files.write(file, defaults);
+            }
+            byte[] current = Files.readAllBytes(file);
             YamlDocument document = YamlDocument.create(
-                    file,
-                    defaults,
+                    new ByteArrayInputStream(current),
+                    new ByteArrayInputStream(defaults),
                     GENERAL_SETTINGS,
-                    LoaderSettings.builder().setAutoUpdate(true).build(),
+                    LoaderSettings.builder().setAutoUpdate(false).build(),
                     DumperSettings.DEFAULT,
                     updaterSettings(fileName));
-            if (addMissingDefaults(document)) {
-                document.save();
+            String before = document.dump();
+            document.update();
+            addMissingDefaults(document);
+            if (!before.equals(document.dump())) {
+                document.save(file.toFile());
             }
             return document;
         } catch (IOException | RuntimeException e) {
