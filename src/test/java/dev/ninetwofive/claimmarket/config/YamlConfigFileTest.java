@@ -5,10 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.dejvokep.boostedyaml.YamlDocument;
-import dev.dejvokep.boostedyaml.settings.dumper.DumperSettings;
-import dev.dejvokep.boostedyaml.settings.general.GeneralSettings;
-import dev.dejvokep.boostedyaml.settings.loader.LoaderSettings;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
@@ -39,20 +37,36 @@ class YamlConfigFileTest {
                 auction-house:
                   sales-tax-percent: 7
                 """);
-        YamlDocument doc;
-        try (InputStream defaults = getClass().getResourceAsStream("/config.yml")) {
-            doc = YamlDocument.create(file.toFile(), defaults,
-                    GeneralSettings.builder().setUseDefaults(true).build(),
-                    LoaderSettings.builder().setAutoUpdate(true).build(),
-                    DumperSettings.DEFAULT,
-                    YamlConfigFile.updaterSettings("config.yml"));
-        }
-        assertTrue(YamlConfigFile.addMissingDefaults(doc));
-        doc.save();
+        YamlDocument doc = YamlConfigFile.load(file, bundledBytes("config.yml"), "config.yml");
         String saved = Files.readString(file);
         assertTrue(saved.contains("# my own comment"), saved);
         assertTrue(saved.contains("sales-tax-percent: 7"), saved);
         assertTrue(saved.contains("max-quantity: 4096"), saved);
+        assertEquals(7, doc.getInt("auction-house.sales-tax-percent"));
         assertFalse(YamlConfigFile.addMissingDefaults(doc), "a second merge changes nothing");
+    }
+
+    @Test
+    void missingFileIsCreatedFromTheBundledCopy() throws Exception {
+        Path file = folder.resolve("sub").resolve("messages.yml");
+        byte[] bundled = bundledBytes("messages.yml");
+        YamlConfigFile.load(file, bundled, "messages.yml");
+        assertEquals(new String(bundled, StandardCharsets.UTF_8), Files.readString(file));
+    }
+
+    @Test
+    void loadingLeavesNoOpenHandle() throws Exception {
+        Path file = folder.resolve("config.yml");
+        YamlConfigFile.load(file, bundledBytes("config.yml"), "config.yml");
+        YamlConfigFile.load(file, bundledBytes("config.yml"), "config.yml");
+        // On Windows an open handle makes this delete fail, as BoostedYAML's File-based loader did.
+        Files.delete(file);
+        assertFalse(Files.exists(file));
+    }
+
+    private static byte[] bundledBytes(String name) throws Exception {
+        try (InputStream in = YamlConfigFileTest.class.getResourceAsStream("/" + name)) {
+            return in.readAllBytes();
+        }
     }
 }
